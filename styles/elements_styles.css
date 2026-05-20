@@ -1,4 +1,4 @@
-@charset "utf-8";
+﻿@charset "utf-8";
 /* CSS Document */
 
 /******************************
@@ -63,7 +63,7 @@ body
 	font-size: 14px;
 	font-weight: 400;
 	background: #FFFFFF;
-	color: #a5a5a5;
+	color: #6b7f86;
 }
 div
 {
@@ -94,7 +94,7 @@ p a
 	display: inline;
 	position: relative;
 	color: inherit;
-	border-bottom: solid 1px #ffa07f;
+	border-bottom: solid 1px #ff9800;
 	-webkit-transition: all 200ms ease;
 	-moz-transition: all 200ms ease;
 	-ms-transition: all 200ms ease;
@@ -111,12 +111,12 @@ a, a:hover, a:visited, a:active, a:link
 p a:active
 {
 	position: relative;
-	color: #FF6347;
+	color: #ff9800;
 }
 p a:hover
 {
 	color: #FFFFFF;
-	background: #ffa07f;
+	background: #ff9800;
 }
 p a:hover::after
 {
@@ -255,7 +255,7 @@ section
 	left: 0;
 	width: 200%;
 	height: 100%;
-	background: linear-gradient(to right, #fa9e1b, #8d4fff, #fa9e1b);
+	background: linear-gradient(to right, #2E8B57, #1F6B8A, #2E8B57);
 	z-index: -1;
 	-webkit-transition: all 400ms ease;
 	-moz-transition: all 400ms ease;
@@ -375,7 +375,7 @@ section
 }
 .social_list_item:hover a i
 {
-	color: #fa9e1c;
+	color: #ffb300;
 }
 .social_list_item a i
 {
@@ -406,7 +406,7 @@ section
 }
 .user_box_link a:hover
 {
-	color: #fa9e1c;
+	color: #ffb300;
 }
 .user_box_login
 {
@@ -513,7 +513,7 @@ section
 	bottom: -11px;
 	width: calc(100% + 2px);
 	height: 2px;
-	background: linear-gradient(to right, #fa9e1b, #8d4fff);
+	background: linear-gradient(to right, #2E8B57, #1F6B8A);
 	content: '';
 	opacity: 0;
 	-webkit-transition: all 200ms ease;
@@ -558,11 +558,11 @@ section
 }
 .content_search:hover .mag_glass
 {
-	fill: #fa9e1c;
+	fill: #ffb300;
 }
 .content_search:hover .mag_glass
 {
-	fill: #fa9e1c;
+	fill: #ffb300;
 }
 .search_form
 {
@@ -630,14 +630,14 @@ section
 }
 .hamburger:hover i
 {
-	color: #fa9e1c;
+	color: #ffb300;
 }
 .menu
 {
 	position: fixed;
 	width: 100vw;
 	height: 100vh;
-	background: linear-gradient(to right, #fa9e1b, #8d4fff);
+	background: linear-gradient(to right, #2E8B57, #1F6B8A);
 	z-index: 100;
 	opacity: 0;
 	visibility: hidden;
@@ -746,7 +746,7 @@ section
 .menu_close_container:hover .menu_close,
 .menu_close_container:hover .menu_close::after
 {
-	background: #fa9e1c;
+	background: #ffb300;
 }
 
 /*********************************
@@ -824,7 +824,7 @@ section
 }
 .button_color_1
 {
-	background: #31124b;
+	background: #1b4332;
 }
 .button_color_1:hover
 {
@@ -832,7 +832,7 @@ section
 }
 .button_color_2
 {
-	background: #fa9e1b;
+	background: #2E8B57;
 }
 .button_color_2:hover
 {
@@ -841,20 +841,20 @@ section
 .button_line_1
 {
 	background: transparent;
-	border: solid 2px #31124b;
+	border: solid 2px #1b4332;
 }
 .button_line_1 a
 {
-	color: #31124b;
+	color: #1b4332;
 	line-height: 49px;
 }
 .button_line_1 span
 {
-	background: #31124b;
+	background: #1b4332;
 }
 .button_line_1:hover
 {
-	background: #31124b;
+	background: #1b4332;
 }
 .button_line_1:hover a
 {
@@ -1154,7 +1154,7 @@ section
 	width: 100%;
 	padding-top: 113px;
 	padding-bottom: 104px;
-	background: #31124b;
+	background: #1b4332;
 }
 .footer_title
 {
@@ -1189,7 +1189,7 @@ section
 	display: inline-block;
 	width: 31px;
 	height: 31px;
-	border: solid 1px #fa9e1b;
+	border: solid 1px #2E8B57;
 	border-radius: 50%;
 	text-align: center;
 	-webkit-transition: all 200ms ease;
@@ -1230,11 +1230,11 @@ section
 }
 .footer_social_item:hover
 {
-	background: #fa9e1b;
+	background: #2E8B57;
 }
 .footer_social_item:hover a i
 {
-	color: #31124b;
+	color: #1b4332;
 }
 
 /*********************************
@@ -1280,13 +1280,13 @@ section
 }
 .footer_blog_title a:hover
 {
-	color: #fa9e1b;
+	color: #2E8B57;
 }
 .footer_blog_date
 {
 	font-size: 12px;
 	font-weight: 400;
-	color: #fa9e1b;
+	color: #2E8B57;
 	margin-top: 7px;
 }
 
@@ -1304,7 +1304,7 @@ section
 	float: left;
 	margin-right: 9px;
 	margin-bottom: 9px;
-	border: solid 1px #fa9e1b;
+	border: solid 1px #2E8B57;
 	-webkit-transition: all 200ms ease;
 	-moz-transition: all 200ms ease;
 	-ms-transition: all 200ms ease;
@@ -1313,7 +1313,7 @@ section
 }
 .tag_item:hover
 {
-	background: #fa9e1b;
+	background: #2E8B57;
 }
 .tag_item a
 {
@@ -1359,7 +1359,7 @@ section
 .contact_info_item:hover .contact_info_text,
 .contact_info_item:hover .contact_info_text a
 {
-	color: #fa9e1b;
+	color: #2E8B57;
 }
 
 /*********************************

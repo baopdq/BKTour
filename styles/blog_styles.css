@@ -1,4 +1,4 @@
-@charset "utf-8";
+﻿@charset "utf-8";
 /* CSS Document */
 
 /******************************
@@ -59,7 +59,7 @@ body
 	font-size: 14px;
 	font-weight: 400;
 	background: #FFFFFF;
-	color: #a5a5a5;
+	color: #6b7f86;
 }
 div
 {
@@ -90,7 +90,7 @@ p a
 	display: inline;
 	position: relative;
 	color: inherit;
-	border-bottom: solid 1px #ffa07f;
+	border-bottom: solid 1px #ff9800;
 	-webkit-transition: all 200ms ease;
 	-moz-transition: all 200ms ease;
 	-ms-transition: all 200ms ease;
@@ -107,12 +107,12 @@ a, a:hover, a:visited, a:active, a:link
 p a:active
 {
 	position: relative;
-	color: #FF6347;
+	color: #ff9800;
 }
 p a:hover
 {
 	color: #FFFFFF;
-	background: #ffa07f;
+	background: #ff9800;
 }
 p a:hover::after
 {
@@ -250,7 +250,7 @@ section
 	left: 0;
 	width: 200%;
 	height: 100%;
-	background: linear-gradient(to right, #fa9e1b, #8d4fff, #fa9e1b);
+	background: linear-gradient(to right, #2E8B57, #1F6B8A, #2E8B57);
 	z-index: -1;
 	-webkit-transition: all 400ms ease;
 	-moz-transition: all 400ms ease;
@@ -370,7 +370,7 @@ section
 }
 .social_list_item:hover a i
 {
-	color: #fa9e1c;
+	color: #ffb300;
 }
 .social_list_item a i
 {
@@ -401,7 +401,7 @@ section
 }
 .user_box_link a:hover
 {
-	color: #fa9e1c;
+	color: #ffb300;
 }
 .user_box_login
 {
@@ -508,7 +508,7 @@ section
 	bottom: -11px;
 	width: calc(100% + 2px);
 	height: 2px;
-	background: linear-gradient(to right, #fa9e1b, #8d4fff);
+	background: linear-gradient(to right, #2E8B57, #1F6B8A);
 	content: '';
 	opacity: 0;
 	-webkit-transition: all 200ms ease;
@@ -553,11 +553,11 @@ section
 }
 .content_search:hover .mag_glass
 {
-	fill: #fa9e1c;
+	fill: #ffb300;
 }
 .content_search:hover .mag_glass
 {
-	fill: #fa9e1c;
+	fill: #ffb300;
 }
 .search_form
 {
@@ -625,14 +625,14 @@ section
 }
 .hamburger:hover i
 {
-	color: #fa9e1c;
+	color: #ffb300;
 }
 .menu
 {
 	position: fixed;
 	width: 100vw;
 	height: 100vh;
-	background: linear-gradient(to right, #fa9e1b, #8d4fff);
+	background: linear-gradient(to right, #2E8B57, #1F6B8A);
 	z-index: 100;
 	opacity: 0;
 	visibility: hidden;
@@ -741,7 +741,7 @@ section
 .menu_close_container:hover .menu_close,
 .menu_close_container:hover .menu_close::after
 {
-	background: #fa9e1c;
+	background: #ffb300;
 }
 
 /*********************************
@@ -803,11 +803,20 @@ section
 }
 .blog_post_image
 {
-
+	position: relative;
+	overflow: hidden;
+	border-radius: 14px;
+	background: #e8ecef;
+	min-height: 240px;
 }
 .blog_post_image img
 {
 	width: 100%;
+	display: block;
+	height: 240px;
+	object-fit: cover;
+	object-position: center;
+	border-radius: 14px;
 }
 .blog_post_date
 {
@@ -817,7 +826,7 @@ section
 	width: 114px;
 	height: 74px;
 	border-radius: 37px;
-	background: #fa9e1b;
+	background: #2E8B57;
 }
 .blog_post_day
 {
@@ -893,7 +902,7 @@ section
 }
 .blog_post_title a:hover
 {
-	color: #fa9e1b;
+	color: #2E8B57;
 }
 .blog_post_text
 {
@@ -916,7 +925,7 @@ section
 {
 	font-size: 14px;
 	font-weight: 700;
-	color: #fa9e1b;
+	color: #2E8B57;
 	text-transform: uppercase;
 	-webkit-transition: all 200ms ease;
 	-moz-transition: all 200ms ease;
@@ -950,18 +959,18 @@ section
 }
 .blog_dot:hover
 {
-	color: #fa9e1c;
+	color: #ffb300;
 }
 .blog_dot:hover.active div
 {
-	border-color: #fa9e1c;
+	border-color: #ffb300;
 }
 .blog_dot.active
 {
 	padding-left: 13px;
 	padding-right: 9px;
 	margin-right: 3px;
-	color: #fa9e1c;
+	color: #ffb300;
 }
 .blog_dot div
 {
@@ -980,7 +989,7 @@ section
 }
 .blog_dot.active div
 {
-	border: solid 2px #fa9e1c;
+	border: solid 2px #ffb300;
 }
 
 /*********************************
@@ -1013,7 +1022,7 @@ section
 }
 .sidebar_search_button .mag_glass
 {
-	fill: #fa9e1b;
+	fill: #2E8B57;
 }
 .sidebar_search_button:hover .mag_glass
 {
@@ -1067,10 +1076,31 @@ section
 {
 	float: left;
 	z-index: 2;
+	width: 50px;
+	height: 50px;
+	border-radius: 10px;
+	overflow: hidden;
+	background: #e8ecef;
+}
+.latest_post_image a
+{
+	display: block;
+	width: 100%;
+	height: 100%;
+	line-height: 0;
+}
+.latest_post_image img
+{
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+	object-position: center;
+	display: block;
+	border-radius: 10px;
 }
 .latest_post_content
 {
-	padding-left: 98px;
+	padding-left: 66px;
 }
 .latest_post_title a
 {
@@ -1080,7 +1110,7 @@ section
 }
 .latest_post_title a:hover
 {
-	color: #fa9e1b;
+	color: #2E8B57;
 }
 .latest_post_meta
 {
@@ -1150,7 +1180,7 @@ section
 	width: 100%;
 	padding-top: 113px;
 	padding-bottom: 104px;
-	background: #31124b;
+	background: #1b4332;
 }
 .footer_title
 {
@@ -1185,7 +1215,7 @@ section
 	display: inline-block;
 	width: 31px;
 	height: 31px;
-	border: solid 1px #fa9e1b;
+	border: solid 1px #2E8B57;
 	border-radius: 50%;
 	text-align: center;
 	-webkit-transition: all 200ms ease;
@@ -1226,11 +1256,11 @@ section
 }
 .footer_social_item:hover
 {
-	background: #fa9e1b;
+	background: #2E8B57;
 }
 .footer_social_item:hover a i
 {
-	color: #31124b;
+	color: #1b4332;
 }
 
 /*********************************
@@ -1251,17 +1281,25 @@ section
 }
 .footer_blog_image
 {
-	width: 60px;
-	height: 60px;
+	width: 50px;
+	height: 50px;
 	float: left;
+	border-radius: 10px;
+	overflow: hidden;
+	background: #1f2429;
 }
 .footer_blog_image img
 {
 	width: 100%;
+	height: 100%;
+	object-fit: cover;
+	object-position: center;
+	display: block;
+	border-radius: 10px;
 }
 .footer_blog_content
 {
-	padding-left: 81px;
+	padding-left: 66px;
 }
 .footer_blog_title
 {
@@ -1276,13 +1314,13 @@ section
 }
 .footer_blog_title a:hover
 {
-	color: #fa9e1b;
+	color: #2E8B57;
 }
 .footer_blog_date
 {
 	font-size: 12px;
 	font-weight: 400;
-	color: #fa9e1b;
+	color: #2E8B57;
 	margin-top: 7px;
 }
 
@@ -1300,7 +1338,7 @@ section
 	float: left;
 	margin-right: 9px;
 	margin-bottom: 9px;
-	border: solid 1px #fa9e1b;
+	border: solid 1px #2E8B57;
 	-webkit-transition: all 200ms ease;
 	-moz-transition: all 200ms ease;
 	-ms-transition: all 200ms ease;
@@ -1309,7 +1347,7 @@ section
 }
 .tag_item:hover
 {
-	background: #fa9e1b;
+	background: #2E8B57;
 }
 .tag_item a
 {
@@ -1355,7 +1393,7 @@ section
 .contact_info_item:hover .contact_info_text,
 .contact_info_item:hover .contact_info_text a
 {
-	color: #fa9e1b;
+	color: #2E8B57;
 }
 
 /*********************************

@@ -296,6 +296,16 @@
 	{
 		font-size: 24px;
 	}
+	.blog_post_image img
+	{
+		height: 200px;
+		border-radius: 14px;
+	}
+	.blog_post_image
+	{
+		min-height: 200px;
+		border-radius: 14px;
+	}
 	.blog_post_date
 	{
 		top: 15px;

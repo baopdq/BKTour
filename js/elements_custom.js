@@ -155,7 +155,7 @@ $(document).ready(function()
 				var ele = $(this);
 	    		var elePerc = ele.data('perc');
 	    		var eleName = '#' + ele.attr('id');
-	    		var color = "#fa9e1b";
+	    		var color = "#ff9800";
 	    		if(ele.attr('data-color'))
 	    		{
 	    			color = ele.attr('data-color');
@@ -359,7 +359,7 @@ $(document).ready(function()
 						thickness: 3,
 						size: 176,
 						emptyFill:"transparent",
-						fill: {gradient:["#fa9e1b", "#8d4fff"]},
+						fill: {gradient:["#ff9800", "#00897b"]},
 					}).on('circle-animation-progress', function(event, progress, stepValue)
 						{
 							$(this).find('strong').text(Math.round(stepValue * 100) + "%");

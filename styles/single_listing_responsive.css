@@ -1,4 +1,4 @@
-@charset "utf-8";
+﻿@charset "utf-8";
 /* CSS Document */
 
 /******************************
@@ -40,7 +40,7 @@
 		position: relative;
 		width: 100%;
 		height: auto;
-		background: linear-gradient(to right, #fa9e1b, #8d4fff);
+		background: linear-gradient(to right, #2E8B57, #1F6B8A);
 		z-index: 10;
 	}
 	.search_inner

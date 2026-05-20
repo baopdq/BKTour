@@ -1,0 +1,6 @@
+# Khu vực admin: ép UTF-8 (tránh Apache/charset mặc định sai)
+AddDefaultCharset UTF-8
+
+<IfModule mod_mime.c>
+    AddCharset UTF-8 .php .html .htm .css .js
+</IfModule>
