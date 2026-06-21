@@ -1,3 +1,4 @@
+// [Dòng 1 - 15]: Nạp tập tin config.php, khai báo cấu trúc HTML5 tiêu chuẩn, định nghĩa thẻ tiêu đề (title), liên kết tệp style.css có gắn phiên bản tránh lưu bộ đệm, nạp thư viện biểu tượng FontAwesome và phông chữ từ Google Fonts.
 <?php require_once __DIR__ . '/config.php'; ?>
 <!DOCTYPE html>
 <html lang="vi">
@@ -13,7 +14,7 @@
     <link rel="stylesheet" href="<?= SITE_URL ?>/css/style.css?v=<?= htmlspecialchars($styleCssVer, ENT_QUOTES, 'UTF-8') ?>">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
     <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Be+Vietnam+Pro:wght@300;400;500;600&display=swap" rel="stylesheet">
-<!-- Chu de Tay Nam Bo -->
+<!-- [Dòng 17 - 40]: Định nghĩa mã CSS ghi đè (override) để tạo nên tông màu sắc chủ đề sông nước Tây Nam Bộ đặc trưng (xanh ngọc, cam đất) đồng bộ toàn trang. -->
 <style>
 :root {
     --primary: #00897b !important;
@@ -38,11 +39,12 @@
 .main_nav_item a:hover, .main_nav_item.active a { color: var(--accent) !important; }
 .intro_item_overlay { background: rgba(39, 174, 96, 0.6) !important; }
 </style>
+<!-- [Dòng 41 - 43]: Chèn các đoạn mã meta hoặc CSS bổ sung vào trong phần head và mở thẻ body. -->
 <?php if (!empty($extraHead)) { echo $extraHead; } ?>
 </head>
 <body<?= !empty($bodyClass) ? ' class="' . htmlspecialchars($bodyClass, ENT_QUOTES, 'UTF-8') . '"' : '' ?>>
 
-<!-- HEADER -->
+<!-- [Dòng 46 - 52]: Phần mở đầu thanh điều hướng chính (header) chứa thương hiệu logo dẫn về trang chủ. -->
 <header class="header" id="mainHeader">
     <div class="container">
         <div class="header-inner">
@@ -51,10 +53,12 @@
                 <span class="logo-text">TayNam<strong>Bo</strong></span>
             </a>
 
+            <!-- [Dòng 54 - 71]: Trình đơn điều hướng (menu) gồm liên kết trang chủ, giới thiệu, danh sách tour, lịch trình tuần và trình đơn thả (dropdown) lọc theo danh mục điểm đến. -->
             <nav class="nav-menu" id="navMenu">
                 <a href="<?= SITE_URL ?>">Trang Chủ</a>
                 <a href="<?= SITE_URL ?>/gioi-thieu.php">Giới Thiệu</a>
                 <a href="<?= SITE_URL ?>/danh-sach-tour.php">Tour Du Lịch</a>
+                <a href="<?= SITE_URL ?>/lich-tuan.php">Lịch Tuần</a>
                 <a href="<?= SITE_URL ?>/uu-dai.php">Ưu Đãi</a>
                 <div class="nav-dropdown">
                     <a href="#">Điểm Đến <i class="fas fa-chevron-down"></i></a>
@@ -65,9 +69,11 @@
                     </div>
                 </div>
                 <a href="<?= SITE_URL ?>/tin-tuc.php">Tin Tức</a>
+                <a href="<?= SITE_URL ?>/quan-ly.php">Quản Lý</a>
                 <a href="<?= SITE_URL ?>/lien-he.php">Liên Hệ</a>
             </nav>
 
+            <!-- [Dòng 73 - 101]: Khu vực tài khoản người dùng: hiển thị tên kèm trình đơn thả quản trị/hồ sơ/đăng xuất khi đã đăng nhập, ngược lại hiện nút Đăng nhập / Đăng ký. -->
             <div class="header-actions">
                 <?php if (isLoggedIn()): ?>
                     <div class="user-menu">

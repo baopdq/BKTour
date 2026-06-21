@@ -1,24 +1,28 @@
 <?php require_once __DIR__ . '/../includes/config.php';
 
+// [Dòng 3 - 5]: Kiểm tra trạng thái đăng nhập và quyền Admin. Nếu chưa đăng nhập hoặc không phải Admin, chuyển hướng sang trang đăng nhập.
 if (!isLoggedIn() || !isAdmin()) {
     redirect(SITE_URL . '/dang-nhap.php?redirect=admin/');
 }
 
+// [Dòng 7 - 8]: Khởi tạo kết nối CSDL.
 $conn = getConnection();
 
 $allowed_status = ['pending', 'confirmed', 'cancelled', 'completed'];
 
+// [Dòng 11 - 20]: Xử lý cập nhật trực tiếp trạng thái của đơn đặt hàng thông qua yêu cầu POST từ danh sách đơn đặt.
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['booking_id'], $_POST['trang_thai'])) {
     $booking_id = (int) $_POST['booking_id'];
     $trang_thai = $_POST['trang_thai'];
     if ($booking_id > 0 && in_array($trang_thai, $allowed_status, true)) {
         $st = $conn->real_escape_string($trang_thai);
-        $conn->query("UPDATE tblbooking SET trang_thai_don = '$st' WHERE B_ID = $booking_id");
+        $conn->query("UPDATE tbl_booking SET trang_thai_don = '$st' WHERE B_ID = $booking_id");
     }
     header('Location: bookings.php');
     exit();
 }
 
+// [Dòng 22 - 27]: Lấy và xây dựng điều kiện WHERE lọc theo trạng thái đơn hàng nhận từ tham số URL (GET).
 $trang_thai_filter = isset($_GET['status']) && in_array($_GET['status'], $allowed_status, true) ? $_GET['status'] : '';
 $where = 'WHERE 1=1';
 if ($trang_thai_filter !== '') {
@@ -26,23 +30,26 @@ if ($trang_thai_filter !== '') {
     $where .= " AND dt.trang_thai_don = '$f'";
 }
 
+// [Dòng 29 - 35]: Cấu hình phân trang (số trang hiện tại, giới hạn bản ghi, offset) và đếm tổng số lượng đơn đặt để hiển thị.
 $page = isset($_GET['page']) ? max(1, intval($_GET['page'])) : 1;
 $limit = 15;
 $offset = ($page - 1) * $limit;
 
-$total = (int) $conn->query("SELECT COUNT(*) c FROM tblbooking dt $where")->fetch_assoc()['c'];
-$total_all = (int) $conn->query('SELECT COUNT(*) c FROM tblbooking')->fetch_assoc()['c'];
+$total = (int) $conn->query("SELECT COUNT(*) c FROM tbl_booking dt $where")->fetch_assoc()['c'];
+$total_all = (int) $conn->query('SELECT COUNT(*) c FROM tbl_booking')->fetch_assoc()['c'];
 $pages = (int) ceil($total / $limit);
 
+// [Dòng 37 - 44]: Truy vấn dữ liệu danh sách đơn đặt cùng các thông tin liên kết liên quan (khách hàng, tour, lịch trình) có lọc và phân trang.
 $bookings = $conn->query("SELECT dt.*, t.ten_tour, c.Cu_Name, c.Cu_Email, c.Cu_Phone, lk.ngay_khai_hanh
-                         FROM tblbooking dt 
-                         JOIN tbtour t ON dt.Tour_ID = t.Tour_ID 
-                         JOIN tblcustomer c ON dt.Cu_ID = c.Cu_ID
-                         LEFT JOIN lich_khai_hanh lk ON dt.schedule_id = lk.id
+                         FROM tbl_booking dt 
+                         JOIN tbl_tour t ON dt.Tour_ID = t.Tour_ID 
+                         JOIN tbl_customer c ON dt.Cu_ID = c.Cu_ID
+                         LEFT JOIN tbl_departure_schedule lk ON dt.schedule_id = lk.id
                          $where 
                          ORDER BY dt.created_at DESC 
                          LIMIT $limit OFFSET $offset")->fetch_all(MYSQLI_ASSOC);
 
+// [Dòng 46 - 58]: Định nghĩa mảng bản đồ màu sắc và nhãn văn bản tiếng Việt cho từng trạng thái đơn đặt.
 $status_colors = [
     'pending' => '#fff3cd',
     'confirmed' => '#d4edda',
@@ -57,6 +64,7 @@ $status_text = [
     'completed' => 'Hoàn thành',
 ];
 
+// [Dòng 60 - 62]: Cấu hình tiêu đề trang, biến chỉ định menu hoạt động và nhúng file khởi tạo layout quản trị.
 $pageTitle = 'Quản lý đơn đặt - Admin';
 $adminNav = 'bookings';
 require __DIR__ . '/includes/layout-start.php';

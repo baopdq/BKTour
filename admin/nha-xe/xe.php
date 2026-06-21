@@ -1,25 +1,29 @@
 <?php
 require_once __DIR__ . '/../../includes/config.php';
 
+// [Dòng 4 - 6]: Kiểm tra trạng thái đăng nhập và quyền Admin.
 if (!isLoggedIn() || !isAdmin()) {
     redirect(SITE_URL . '/dang-nhap.php?redirect=' . rawurlencode('admin/nha-xe/xe.php'));
 }
 
+// [Dòng 8 - 11]: Khởi tạo kết nối CSDL và lấy mã lọc nhà xe nếu được gán từ tham số GET URL.
 $conn = getConnection();
 $error = '';
 $success = '';
 $filter_nha = (int) ($_GET['nha_xe_id'] ?? 0);
 
+// [Dòng 13 - 21]: Xử lý ẩn xe (xóa mềm) thông qua GET 'action=delete' và cập nhật cột trang_thai thành 'inactive'.
 if (isset($_GET['action']) && $_GET['action'] === 'delete' && isset($_GET['id'])) {
     $id = (int) $_GET['id'];
     if ($id > 0) {
-        $conn->query("UPDATE xe SET trang_thai = 'inactive' WHERE id = $id");
+        $conn->query("UPDATE tbl_vehicle SET trang_thai = 'inactive' WHERE id = $id");
     }
     $red = 'xe.php' . ($filter_nha > 0 ? '?nha_xe_id=' . $filter_nha : '');
     header('Location: ' . $red);
     exit();
 }
 
+// [Dòng 23 - 43]: Xử lý POST lưu chỉnh sửa hoặc thêm mới xe (validate biển số xe, số ghế ngồi và gán vào mã nhà xe tương ứng).
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $nha_xe_id = (int) ($_POST['nha_xe_id'] ?? 0);
     $bien = trim((string) ($_POST['bien_so'] ?? ''));
@@ -33,33 +37,36 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $bien_e = $conn->real_escape_string($bien);
         $loai_e = $conn->real_escape_string($loai);
         if ($edit_id > 0) {
-            $conn->query("UPDATE xe SET nha_xe_id=$nha_xe_id, bien_so='$bien_e', ten_loai_xe='$loai_e', so_ghe=$so_ghe WHERE id=$edit_id");
+            $conn->query("UPDATE tbl_vehicle SET nha_xe_id=$nha_xe_id, bien_so='$bien_e', ten_loai_xe='$loai_e', so_ghe=$so_ghe WHERE id=$edit_id");
             $success = 'Đã cập nhật xe.';
         } else {
-            $conn->query("INSERT INTO xe (nha_xe_id, bien_so, ten_loai_xe, so_ghe) VALUES ($nha_xe_id, '$bien_e', '$loai_e', $so_ghe)");
+            $conn->query("INSERT INTO tbl_vehicle (nha_xe_id, bien_so, ten_loai_xe, so_ghe) VALUES ($nha_xe_id, '$bien_e', '$loai_e', $so_ghe)");
             $success = 'Đã thêm xe.';
         }
     }
 }
 
+// [Dòng 45 - 54]: Lấy thông tin chi tiết của phương tiện để chỉnh sửa khi có tham số GET 'edit'.
 $editRow = null;
 if (isset($_GET['edit'])) {
     $eid = (int) $_GET['edit'];
     if ($eid > 0) {
-        $editRow = $conn->query("SELECT * FROM xe WHERE id = $eid")->fetch_assoc();
+        $editRow = $conn->query("SELECT * FROM tbl_vehicle WHERE id = $eid")->fetch_assoc();
         if ($editRow) {
             $filter_nha = (int) $editRow['nha_xe_id'];
         }
     }
 }
 
-$nha_list = $conn->query("SELECT id, ten_nha_xe FROM nha_xe WHERE trang_thai = 'active' ORDER BY ten_nha_xe")->fetch_all(MYSQLI_ASSOC);
+// [Dòng 56 - 61]: Lấy danh sách nhà xe đối tác hoạt động và danh sách toàn bộ các xe đang hoạt động (có áp dụng lọc theo nhà xe).
+$nha_list = $conn->query("SELECT id, ten_nha_xe FROM tbl_transport_provider WHERE trang_thai = 'active' ORDER BY ten_nha_xe")->fetch_all(MYSQLI_ASSOC);
 $where = "x.trang_thai = 'active'";
 if ($filter_nha > 0) {
     $where .= " AND x.nha_xe_id = $filter_nha";
 }
-$rows = $conn->query("SELECT x.*, nx.ten_nha_xe FROM xe x JOIN nha_xe nx ON x.nha_xe_id = nx.id WHERE $where ORDER BY nx.ten_nha_xe, x.bien_so")->fetch_all(MYSQLI_ASSOC);
+$rows = $conn->query("SELECT x.*, nx.ten_nha_xe FROM tbl_vehicle x JOIN tbl_transport_provider nx ON x.nha_xe_id = nx.id WHERE $where ORDER BY nx.ten_nha_xe, x.bien_so")->fetch_all(MYSQLI_ASSOC);
 
+// [Dòng 63 - 66]: Thiết lập tiêu đề trang quản trị, menu điều hướng đang chọn và nạp tệp layout bắt đầu layout-start.php.
 $pageTitle = 'Danh sách xe';
 $adminApp = 'transport';
 $adminNav = 'xe';

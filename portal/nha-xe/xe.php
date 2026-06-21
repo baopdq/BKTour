@@ -1,10 +1,13 @@
 <?php
+// [Dòng 2 - 2]: Nạp cấu hình hệ thống
 require_once __DIR__ . '/../../includes/config.php';
 
+// [Dòng 4 - 6]: Kiểm tra xem người dùng có vai trò nhà xe hay không
 if (!is_nha_xe_portal_user()) {
     redirect_to_role_home();
 }
 
+// [Dòng 8 - 16]: Lấy kết nối cơ sở dữ liệu và thông tin đơn vị vận chuyển nhà xe
 $conn = getConnection();
 $nha_id = linked_nha_xe_id();
 $error = '';
@@ -12,9 +15,10 @@ $success = '';
 
 $nha_row = null;
 if ($nha_id > 0) {
-    $nha_row = $conn->query("SELECT id, ten_nha_xe FROM nha_xe WHERE id = $nha_id AND trang_thai = 'active'")->fetch_assoc();
+    $nha_row = $conn->query("SELECT id, ten_nha_xe FROM tbl_transport_provider WHERE id = $nha_id AND trang_thai = 'active'")->fetch_assoc();
 }
 
+// [Dòng 18 - 26]: Hiển thị thông báo và dừng chương trình nếu tài khoản chưa được gán nhà xe
 if ($nha_id <= 0 || !$nha_row) {
     $pageTitle = 'Xe của tôi';
     $portalKind = 'nha_xe';
@@ -27,15 +31,17 @@ if ($nha_id <= 0 || !$nha_row) {
 
 $nha_id = (int) $nha_row['id'];
 
+// [Dòng 30 - 37]: Xử lý yêu cầu xóa xe (chuyển trạng thái hoạt động thành inactive) và chuyển hướng lại trang
 if (isset($_GET['action']) && $_GET['action'] === 'delete' && isset($_GET['id'])) {
     $id = (int) $_GET['id'];
     if ($id > 0) {
-        $conn->query("UPDATE xe SET trang_thai = 'inactive' WHERE id = $id AND nha_xe_id = $nha_id");
+        $conn->query("UPDATE tbl_vehicle SET trang_thai = 'inactive' WHERE id = $id AND nha_xe_id = $nha_id");
     }
     header('Location: xe.php');
     exit();
 }
 
+// [Dòng 39 - 63]: Xử lý gửi biểu mẫu POST để thêm mới xe hoặc cập nhật thông tin xe hiện tại
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $bien = trim((string) ($_POST['bien_so'] ?? ''));
     $loai = trim((string) ($_POST['ten_loai_xe'] ?? ''));
@@ -48,36 +54,40 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $bien_e = $conn->real_escape_string($bien);
         $loai_e = $conn->real_escape_string($loai);
         if ($edit_id > 0) {
-            $own = $conn->query("SELECT id FROM xe WHERE id = $edit_id AND nha_xe_id = $nha_id")->fetch_assoc();
+            $own = $conn->query("SELECT id FROM tbl_vehicle WHERE id = $edit_id AND nha_xe_id = $nha_id")->fetch_assoc();
             if ($own) {
-                $conn->query("UPDATE xe SET bien_so='$bien_e', ten_loai_xe='$loai_e', so_ghe=$so_ghe WHERE id=$edit_id AND nha_xe_id=$nha_id");
+                $conn->query("UPDATE tbl_vehicle SET bien_so='$bien_e', ten_loai_xe='$loai_e', so_ghe=$so_ghe WHERE id=$edit_id AND nha_xe_id=$nha_id");
                 $success = 'Đã cập nhật xe.';
             } else {
                 $error = 'Không tìm thấy xe.';
             }
         } else {
-            $conn->query("INSERT INTO xe (nha_xe_id, bien_so, ten_loai_xe, so_ghe) VALUES ($nha_id, '$bien_e', '$loai_e', $so_ghe)");
+            $conn->query("INSERT INTO tbl_vehicle (nha_xe_id, bien_so, ten_loai_xe, so_ghe) VALUES ($nha_id, '$bien_e', '$loai_e', $so_ghe)");
             $success = 'Đã thêm xe.';
         }
     }
 }
 
+// [Dòng 65 - 71]: Lấy thông tin chi tiết của xe cần sửa dựa trên tham số GET 'edit'
 $editRow = null;
 if (isset($_GET['edit'])) {
     $eid = (int) $_GET['edit'];
     if ($eid > 0) {
-        $editRow = $conn->query("SELECT * FROM xe WHERE id = $eid AND nha_xe_id = $nha_id")->fetch_assoc();
+        $editRow = $conn->query("SELECT * FROM tbl_vehicle WHERE id = $eid AND nha_xe_id = $nha_id")->fetch_assoc();
     }
 }
 
-$rows = $conn->query("SELECT x.*, nx.ten_nha_xe FROM xe x JOIN nha_xe nx ON x.nha_xe_id = nx.id WHERE x.trang_thai = 'active' AND x.nha_xe_id = $nha_id ORDER BY x.bien_so")->fetch_all(MYSQLI_ASSOC);
+// [Dòng 73 - 73]: Truy vấn toàn bộ danh sách xe đang hoạt động của nhà xe này để hiển thị
+$rows = $conn->query("SELECT x.*, nx.ten_nha_xe FROM tbl_vehicle x JOIN tbl_transport_provider nx ON x.nha_xe_id = nx.id WHERE x.trang_thai = 'active' AND x.nha_xe_id = $nha_id ORDER BY x.bien_so")->fetch_all(MYSQLI_ASSOC);
 
+// [Dòng 75 - 78]: Thiết lập tiêu đề trang, loại cổng thông tin và nạp phần đầu layout
 $pageTitle = 'Xe của tôi';
 $portalKind = 'nha_xe';
 $portalNav = 'xe';
 require __DIR__ . '/../../includes/portal-layout-start.php';
 ?>
 
+            <?php // [Dòng 81 - 90]: Định nghĩa CSS nội bộ phục vụ định dạng giao diện biểu mẫu và bảng quản lý đội xe ?>
             <style>
                 .admin-container { max-width: 960px; margin: 0 auto; }
                 .card { background: var(--white); border: 1px solid var(--border); border-radius: var(--radius); padding: 24px; margin-bottom: 24px; }
@@ -89,6 +99,7 @@ require __DIR__ . '/../../includes/portal-layout-start.php';
                 th { background: var(--bg); }
             </style>
 
+            <?php // [Dòng 92 - 134]: Hiển thị biểu mẫu thêm / sửa thông tin xe và các thông báo phản hồi trạng thái ?>
             <div class="admin-container">
                 <div style="margin-bottom:20px;">
                     <a href="<?= SITE_URL ?>/portal/nha-xe/index.php" style="color:var(--primary);font-size:14px;text-decoration:none;">← Trang chủ nhà xe</a>
@@ -133,6 +144,7 @@ require __DIR__ . '/../../includes/portal-layout-start.php';
                     </form>
                 </div>
 
+                <?php // [Dòng 136 - 161]: Hiển thị bảng danh sách các xe hiện có kèm các liên kết thao tác Sửa / Ẩn xe ?>
                 <div class="card">
                     <h2 style="margin:0 0 16px;font-size:18px;">Xe đang hoạt động</h2>
                     <?php if (count($rows) === 0): ?>
@@ -160,4 +172,6 @@ require __DIR__ . '/../../includes/portal-layout-start.php';
                 </div>
             </div>
 
-<?php require __DIR__ . '/../../includes/portal-layout-end.php'; ?>
+<?php 
+// [Dòng 163 - 163]: Nạp phần kết thúc giao diện trang quản trị cổng thông tin
+require __DIR__ . '/../../includes/portal-layout-end.php';

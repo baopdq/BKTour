@@ -1,9 +1,11 @@
 <?php require_once __DIR__ . '/../includes/config.php';
 
+// [Dòng 3 - 5]: Kiểm tra trạng thái đăng nhập và quyền Admin.
 if (!isLoggedIn() || !isAdmin()) {
     redirect(SITE_URL . '/dang-nhap.php?redirect=admin/');
 }
 
+// [Dòng 7 - 14]: Khởi tạo kết nối CSDL và lấy ID người dùng từ GET URL. Chuyển hướng nếu không hợp lệ.
 $conn = getConnection();
 $user_id = intval($_GET['id'] ?? 0);
 $error = '';
@@ -13,12 +15,13 @@ if (!$user_id) {
     redirect(SITE_URL . '/admin/users.php');
 }
 
-// Lấy thông tin người dùng
-$user = $conn->query("SELECT * FROM tblcustomer WHERE Cu_ID = $user_id")->fetch_assoc();
+// [Dòng 16 - 20]: Lấy thông tin tài khoản người dùng từ cơ sở dữ liệu. Chuyển hướng nếu không tồn tại.
+$user = $conn->query("SELECT * FROM tbl_customer WHERE Cu_ID = $user_id")->fetch_assoc();
 if (!$user) {
     redirect(SITE_URL . '/admin/users.php');
 }
 
+// [Dòng 22 - 77]: Xử lý POST để cập nhật hồ sơ người dùng (họ tên, số điện thoại, địa chỉ, vai trò mới và kiểm tra liên kết gán với nhà xe hoặc đối tác tương ứng).
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $ho_ten = trim($_POST['ho_ten'] ?? '');
     $phone = trim($_POST['phone'] ?? '');
@@ -42,13 +45,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $error = 'Với vai trò đối tác, vui lòng chọn đơn vị địa điểm được gán.';
     } else {
         if ($linked_nha > 0) {
-            $ok = $conn->query("SELECT id FROM nha_xe WHERE id = $linked_nha AND trang_thai = 'active' LIMIT 1");
+            $ok = $conn->query("SELECT id FROM tbl_transport_provider WHERE id = $linked_nha AND trang_thai = 'active' LIMIT 1");
             if (!$ok || $ok->num_rows === 0) {
                 $linked_nha = 0;
             }
         }
         if ($linked_dt > 0) {
-            $ok2 = $conn->query("SELECT id FROM doi_tac_diem_den WHERE id = $linked_dt AND trang_thai = 'active' LIMIT 1");
+            $ok2 = $conn->query("SELECT id FROM tbl_destination_partner WHERE id = $linked_dt AND trang_thai = 'active' LIMIT 1");
             if (!$ok2 || $ok2->num_rows === 0) {
                 $linked_dt = 0;
             }
@@ -64,11 +67,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $r = $conn->real_escape_string($role);
             $lnx = $linked_nha > 0 ? (string) $linked_nha : 'NULL';
             $ldt = $linked_dt > 0 ? (string) $linked_dt : 'NULL';
-            $update = "UPDATE tblcustomer SET Cu_Name = '$n', Cu_Phone = '$p', Cu_Address = '$a', role = '$r', linked_nha_xe_id = $lnx, linked_doi_tac_id = $ldt WHERE Cu_ID = $user_id";
+            $update = "UPDATE tbl_customer SET Cu_Name = '$n', Cu_Phone = '$p', Cu_Address = '$a', role = '$r', linked_nha_xe_id = $lnx, linked_doi_tac_id = $ldt WHERE Cu_ID = $user_id";
 
             if ($conn->query($update)) {
                 $success = 'Cập nhật người dùng thành công!';
-                $user = $conn->query("SELECT * FROM tblcustomer WHERE Cu_ID = $user_id")->fetch_assoc();
+                $user = $conn->query("SELECT * FROM tbl_customer WHERE Cu_ID = $user_id")->fetch_assoc();
             } else {
                 $error = 'Lỗi: ' . $conn->error;
             }
@@ -76,15 +79,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-$nha_opts = $conn->query("SELECT id, ten_nha_xe FROM nha_xe WHERE trang_thai = 'active' ORDER BY ten_nha_xe")->fetch_all(MYSQLI_ASSOC);
+// [Dòng 79 - 86]: Lấy danh sách nhà xe và đối tác địa điểm đang hoạt động để hiển thị tùy chọn liên kết tài khoản.
+$nha_opts = $conn->query("SELECT id, ten_nha_xe FROM tbl_transport_provider WHERE trang_thai = 'active' ORDER BY ten_nha_xe")->fetch_all(MYSQLI_ASSOC);
 $dt_opts = $conn->query(
     "SELECT d.id, d.ten_don_vi, td.Dest_Name
-     FROM doi_tac_diem_den d
-     LEFT JOIN tbldestination td ON d.dest_id = td.Dest_ID
+     FROM tbl_destination_partner d
+     LEFT JOIN tbl_destination td ON d.dest_id = td.Dest_ID
      WHERE d.trang_thai = 'active'
      ORDER BY td.Dest_Name, d.ten_don_vi"
-)->fetch_all(MYSQLI_ASSOC);
+ )->fetch_all(MYSQLI_ASSOC);
 
+// [Dòng 88 - 90]: Cấu hình tiêu đề trang quản trị, menu điều hướng và nạp layout bắt đầu layout-start.php.
 $pageTitle = 'Chỉnh sửa người dùng - Admin';
 $adminNav = 'users';
 require __DIR__ . '/includes/layout-start.php';

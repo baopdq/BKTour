@@ -1,0 +1,291 @@
+/* Văn bản hành chính — màn hình & in */
+.doc-print-root {
+    margin: 0;
+    padding: 0;
+    background: #e8ecef;
+    font-family: "Times New Roman", Times, serif;
+    font-size: 11pt;
+    line-height: 1.25;
+    color: #000;
+}
+
+.doc-toolbar {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: #2c3e50;
+    color: #fff;
+    padding: 12px 20px;
+    display: flex;
+    gap: 12px;
+    align-items: center;
+}
+
+.doc-toolbar button,
+.doc-toolbar a {
+    background: #27ae60;
+    color: #fff;
+    border: none;
+    padding: 8px 18px;
+    border-radius: 6px;
+    cursor: pointer;
+    text-decoration: none;
+    font-size: 14px;
+    font-family: system-ui, sans-serif;
+}
+
+.doc-toolbar a {
+    background: #555;
+}
+
+.doc-page {
+    max-width: 210mm;
+    margin: 20px auto;
+    padding: 18mm 14mm 20mm;
+    background: #fff;
+    box-shadow: 0 2px 12px rgba(0, 0, 0, 0.15);
+    min-height: 297mm;
+    font-family: "Times New Roman", Times, serif;
+    font-size: 11pt;
+    line-height: 1.25;
+}
+
+.doc-page,
+.doc-page * {
+    font-family: "Times New Roman", Times, serif !important;
+}
+
+/* Đầu trang: cột trái đơn vị, cột phải quốc hiệu */
+.doc-header-grid {
+    display: table;
+    width: 100%;
+    table-layout: fixed;
+    margin-bottom: 14px;
+    border-collapse: collapse;
+}
+
+.doc-header-grid .doc-org,
+.doc-header-grid .doc-quoc-hieu {
+    display: table-cell;
+    vertical-align: top;
+    width: 50%;
+}
+
+.doc-header-grid .doc-quoc-hieu {
+    text-align: right;
+}
+
+.doc-org {
+    font-size: 10.5pt;
+    text-align: left;
+    padding-right: 10px;
+}
+
+.doc-org .org-name {
+    font-weight: bold;
+    text-transform: uppercase;
+    margin: 0 0 6px;
+    line-height: 1.2;
+    font-size: 10.5pt;
+}
+
+.doc-org .org-line {
+    margin: 0 0 3px;
+    line-height: 1.2;
+    text-align: left;
+    font-size: 10.5pt;
+}
+
+.doc-quoc-hieu {
+    font-size: 10.5pt;
+    padding-left: 8px;
+}
+
+/* Quốc hiệu: căn giữa trong nửa trang bên phải */
+.doc-quoc-hieu .qh-motto {
+    text-align: center;
+    margin: 0 0 6px;
+    width: 100%;
+}
+
+.doc-quoc-hieu .qh-line {
+    font-weight: bold;
+    margin: 0 0 3px;
+    text-transform: uppercase;
+    line-height: 1.2;
+    font-size: 10.5pt;
+    text-align: center;
+}
+
+.doc-quoc-hieu .qh-sub {
+    font-weight: bold;
+    margin: 0;
+    text-decoration: none;
+    line-height: 1.2;
+    font-size: 10.5pt;
+    text-align: center;
+}
+
+.doc-quoc-hieu .qh-underline {
+    display: block;
+    width: 52%;
+    min-width: 140px;
+    max-width: 220px;
+    margin: 4px auto 8px;
+    border-bottom: 1px solid #000;
+    height: 0;
+}
+
+/* Địa điểm, ngày: căn phải */
+.doc-quoc-hieu .qh-date {
+    font-style: italic;
+    margin: 0;
+    line-height: 1.2;
+    font-size: 10.5pt;
+    text-align: right;
+    width: 100%;
+    display: block;
+}
+
+.doc-title {
+    text-align: center;
+    font-size: 13pt;
+    font-weight: bold;
+    margin: 12px 0 10px;
+    letter-spacing: 0.3px;
+    text-transform: uppercase;
+    line-height: 1.2;
+}
+
+.doc-can-cu {
+    text-align: justify;
+    font-size: 10pt;
+    margin-bottom: 8px;
+    line-height: 1.2;
+}
+
+.doc-can-cu-line {
+    text-align: justify;
+    font-size: 10pt;
+    margin: 0 0 3px;
+    line-height: 1.2;
+}
+
+.doc-dieu {
+    margin: 10px 0 4px;
+    text-align: justify;
+    font-size: 11pt;
+    line-height: 1.25;
+}
+
+.doc-page p {
+    margin: 0 0 6px;
+    text-align: justify;
+    font-size: 11pt;
+    line-height: 1.25;
+}
+
+/* Đoạn mở đầu hợp đồng — cỡ nhỏ hơn để hạn chế xuống dòng */
+.doc-page p.doc-intro,
+.doc-page p.doc-party {
+    font-size: 10pt;
+    line-height: 1.18;
+}
+
+.doc-indent {
+    text-align: right !important;
+    margin-top: 24px !important;
+}
+
+.doc-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 10px 0 12px;
+    font-size: 10.5pt;
+}
+
+.doc-table th,
+.doc-table td {
+    border: 1px solid #000;
+    padding: 4px 6px;
+    vertical-align: top;
+    text-align: left;
+    line-height: 1.2;
+}
+
+.doc-table th {
+    background: #f5f5f5;
+    font-weight: bold;
+}
+
+.doc-table-bordered th,
+.doc-table-bordered td {
+    border: 1px solid #000;
+}
+
+.doc-ol {
+    margin: 8px 0 12px 24px;
+}
+
+.doc-amount {
+    font-size: 14pt;
+    font-weight: bold;
+    text-align: center;
+    margin: 10px 0 !important;
+}
+
+.doc-note {
+    font-size: 10.5pt;
+    font-style: italic;
+}
+
+.doc-signatures {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+    margin-top: 36px;
+    page-break-inside: avoid;
+}
+
+.doc-sign-col {
+    text-align: center;
+    min-height: 120px;
+}
+
+.doc-sign-col .sign-title {
+    font-weight: bold;
+    margin-bottom: 4px;
+}
+
+.doc-sign-col .sign-hint {
+    font-style: italic;
+    font-size: 10.5pt;
+    margin-bottom: 60px;
+}
+
+.doc-sign-col .sign-name {
+    font-weight: bold;
+}
+
+@media print {
+    .no-print {
+        display: none !important;
+    }
+
+    .doc-print-root {
+        background: #fff;
+    }
+
+    .doc-page {
+        margin: 0;
+        padding: 15mm 15mm 18mm;
+        box-shadow: none;
+        max-width: none;
+        min-height: auto;
+    }
+
+    @page {
+        size: A4;
+        margin: 12mm;
+    }
+}

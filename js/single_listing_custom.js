@@ -26,6 +26,7 @@ $(document).ready(function()
 	1. Vars and Inits
 
 	*/
+	// [Dòng 20 - 55]: Khởi tạo các biến toàn cục cho trang chi tiết tour/khách sạn (menu, header, map, searchActive) và đăng ký sự kiện resize/scroll để cập nhật Header. Đồng thời chạy các hàm khởi tạo menu mobile, các tab tìm kiếm, hiển thị tùy chọn mở rộng, slider danh sách ảnh khách sạn, lightbox xem ảnh phóng to, bản đồ Google Map và form tìm kiếm.
 
 	var menu = $('.menu');
 	var menuActive = false;
@@ -58,6 +59,7 @@ $(document).ready(function()
 	2. Set Header
 
 	*/
+	// [Dòng 62 - 90]: Hàm cập nhật class 'scrolled' cho Header dựa trên khoảng cách cuộn trang (scrollTop > 100px). Nếu đang mở menu mobile trên thiết bị màn hình rộng thì đóng menu.
 
 	function setHeader()
 	{
@@ -94,6 +96,7 @@ $(document).ready(function()
 	3. Init Menu
 
 	*/
+	// [Dòng 98 - 143]: Đăng ký sự kiện click chuột cho Hamburger menu và nút đóng menu. Khi người dùng click, thêm hoặc xóa class 'active' cho menu mobile.
 
 	function initMenu()
 	{
@@ -147,6 +150,7 @@ $(document).ready(function()
 	4. Init Search
 
 	*/
+	// [Dòng 151 - 166]: Thiết lập sự kiện click cho các tab tìm kiếm nhanh để hiển thị bảng panel tương ứng với tab được click.
 
 	function initSearch()
 	{
@@ -170,6 +174,7 @@ $(document).ready(function()
 	5. Init More Options
 
 	*/
+	// [Dòng 174 - 200]: Hàm bật/tắt hiển thị danh sách các tùy chọn tìm kiếm nâng cao (more options) và thực hiện hoạt ảnh mở rộng bằng max-height dựa trên scrollHeight.
 
 	function initMoreOptions()
 	{
@@ -204,6 +209,7 @@ $(document).ready(function()
 	6. Init Listing Slider
 
 	*/
+	// [Dòng 208 - 253]: Khởi tạo slider Owl Carousel cho khu vực slider danh sách hình ảnh (hotel_slider). Cấu hình responsive thay đổi số lượng item hiển thị tùy theo kích thước màn hình và thiết lập các sự kiện click cho các nút điều hướng tiếp/quay lại tùy chỉnh.
 
 	function initListingSlider()
 	{
@@ -253,10 +259,11 @@ $(document).ready(function()
 	}
 
 	/*
-
+ 
 	7. Init Lightbox
 
 	*/
+	// [Dòng 261 - 270]: Khởi tạo Colorbox (lightbox hiển thị hình ảnh) cho các phần tử có class '.colorbox' để người dùng có thể xem ảnh phóng to đầy màn hình.
 
 	function initLightbox()
 	{
@@ -274,6 +281,7 @@ $(document).ready(function()
 	8. Init Google Map
 
 	*/
+	// [Dòng 278 - 313]: Khởi tạo Google Map định vị vị trí địa lý của tour/khách sạn. Cấu hình tỷ lệ thu phóng, kiểu bản đồ, tắt tính năng cuộn bản đồ bằng con lăn chuột, và đăng ký sự kiện resize cửa sổ để tự động căn giữa lại bản đồ.
 
 	function initGoogleMap()
 	{
@@ -317,6 +325,7 @@ $(document).ready(function()
 	9. Init Search Form
 
 	*/
+	// [Dòng 321 - 358]: Bật mở nhanh thanh tìm kiếm khi click icon search và đăng ký sự kiện click một lần lên document để đóng thanh tìm kiếm khi nhấn ra ngoài vùng nhập liệu.
 
 	function initSearchForm()
 	{

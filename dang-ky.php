@@ -1,4 +1,6 @@
-<?php require_once __DIR__ . '/includes/config.php';
+<?php
+// [Dòng 1 - 6]: Nạp tệp cấu hình hệ thống, tạo kết nối cơ sở dữ liệu và kiểm tra nếu người dùng đã đăng nhập thì tự động chuyển hướng về trang chủ tương ứng với vai trò.
+require_once __DIR__ . '/includes/config.php';
 $conn = getConnection();
 
 if (isLoggedIn()) {
@@ -8,6 +10,7 @@ if (isLoggedIn()) {
 $error = '';
 $success = '';
 
+// [Dòng 11 - 49]: Xử lý biểu mẫu đăng ký khi có yêu cầu POST gửi lên: Kiểm tra tính đúng đắn của mã CAPTCHA, kiểm duyệt dữ liệu trống, kiểm tra độ dài và sự trùng khớp của mật khẩu, đối chiếu email trùng lặp và lưu thông tin người dùng mới sau khi hash bảo mật mật khẩu.
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (!captcha_verify($_POST['captcha'] ?? null)) {
         $error = 'Mã xác thực không đúng hoặc đã hết hạn. Vui lòng làm mới mã và thử lại.';
@@ -27,7 +30,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $error = 'Mật khẩu xác nhận không khớp';
     } else {
         // Kiểm tra email đã tồn tại
-        $check = $conn->query("SELECT * FROM tblcustomer WHERE Cu_Email = '$email'");
+        $check = $conn->query("SELECT * FROM tbl_customer WHERE Cu_Email = '$email'");
         if ($check->num_rows > 0) {
             $error = 'Email đã được đăng ký';
         } else {
@@ -35,8 +38,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $hashed_pass = password_hash($password, PASSWORD_DEFAULT);
             
             // Insert người dùng mới
-            $insert = "INSERT INTO tblcustomer (Cu_Name, Cu_Email, Cu_Phone, Cu_Password, role, created_at)
-                      VALUES ('$ho_ten', '$email', '$phone', '$hashed_pass', 'customer', NOW())";
+            $insert = "INSERT INTO tbl_customer (Cu_Name, Cu_Email, Cu_Phone, Cu_Password, role, created_at)
+                       VALUES ('$ho_ten', '$email', '$phone', '$hashed_pass', 'customer', NOW())";
             
             if ($conn->query($insert)) {
                 $success = 'Đăng ký thành công! Vui lòng <a href="dang-nhap.php" style="color: var(--primary); font-weight: 600;">đăng nhập</a>';
@@ -48,15 +51,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
+// [Dòng 51 - 53]: Thiết lập tiêu đề trang đăng ký và nạp giao diện header của trang.
 $pageTitle = "Đăng Ký";
 require __DIR__ . '/includes/header.php';
 ?>
 
+<!-- [Dòng 55 - 58]: Khối CSS bổ sung căn giữa biểu mẫu đăng ký và định dạng bo góc, đổ bóng khối. -->
 <style>
     .register-container { max-width: 500px; margin: 80px auto; }
     .register-form { background: var(--white); border: 1px solid var(--border); border-radius: var(--radius); padding: 40px; box-shadow: var(--shadow-lg); }
 </style>
 
+<!-- [Dòng 60 - 116]: Giao diện HTML của trang Đăng ký gồm tiêu đề trang, vùng thông báo kết quả (lỗi/thành công), form nhập thông tin cá nhân kèm theo bộ phận CAPTCHA bảo mật và liên kết tới trang đăng nhập. -->
 <div class="register-container">
     <h1 style="text-align: center; margin-bottom: 30px; font-size: 28px;">Đăng Ký Tài Khoản</h1>
 
@@ -115,4 +121,8 @@ require __DIR__ . '/includes/header.php';
     </div>
 </div>
 
-<?php require __DIR__ . '/includes/footer.php'; $conn->close(); ?>
+<?php
+// [Dòng 118 - 118]: Nạp tệp footer chung kết thúc HTML và ngắt kết nối cơ sở dữ liệu.
+require __DIR__ . '/includes/footer.php';
+$conn->close();
+?>

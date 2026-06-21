@@ -1,23 +1,27 @@
 <?php
 require_once __DIR__ . '/../../includes/config.php';
 
+// [Dòng 4 - 6]: Kiểm tra trạng thái đăng nhập và quyền Admin. Nếu không phải Admin, chuyển hướng sang trang đăng nhập.
 if (!isLoggedIn() || !isAdmin()) {
     redirect(SITE_URL . '/dang-nhap.php?redirect=' . rawurlencode('admin/doi-tac/'));
 }
 
+// [Dòng 8 - 10]: Kết nối CSDL và khởi tạo các biến thông báo lỗi, thành công.
 $conn = getConnection();
 $error = '';
 $success = '';
 
+// [Dòng 12 - 19]: Xử lý yêu cầu ẩn (xóa mềm) đối tác thông qua GET 'action=delete' và chuyển trạng thái về 'inactive'.
 if (isset($_GET['action']) && $_GET['action'] === 'delete' && isset($_GET['id'])) {
     $id = (int) $_GET['id'];
     if ($id > 0) {
-        $conn->query("UPDATE doi_tac_diem_den SET trang_thai = 'inactive' WHERE id = $id");
+        $conn->query("UPDATE tbl_destination_partner SET trang_thai = 'inactive' WHERE id = $id");
     }
     header('Location: index.php');
     exit();
 }
 
+// [Dòng 21 - 46]: Xử lý POST để thêm mới đối tác hoặc lưu cập nhật thông tin đối tác hiện có.
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $dest_id = (int) ($_POST['dest_id'] ?? 0);
     $ten = trim((string) ($_POST['ten_don_vi'] ?? ''));
@@ -36,30 +40,33 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $em_e = $conn->real_escape_string($em);
         $gc_e = $conn->real_escape_string($gc);
         if ($edit_id > 0) {
-            $conn->query("UPDATE doi_tac_diem_den SET dest_id=$dest_id, ten_don_vi='$ten_e', nguoi_lien_he='$lh_e', dien_thoai='$dt_e', email='$em_e', ghi_chu='$gc_e' WHERE id=$edit_id");
+            $conn->query("UPDATE tbl_destination_partner SET dest_id=$dest_id, ten_don_vi='$ten_e', nguoi_lien_he='$lh_e', dien_thoai='$dt_e', email='$em_e', ghi_chu='$gc_e' WHERE id=$edit_id");
             $success = 'Đã cập nhật đối tác.';
         } else {
-            $conn->query("INSERT INTO doi_tac_diem_den (dest_id, ten_don_vi, nguoi_lien_he, dien_thoai, email, ghi_chu) VALUES ($dest_id, '$ten_e', '$lh_e', '$dt_e', '$em_e', '$gc_e')");
+            $conn->query("INSERT INTO tbl_destination_partner (dest_id, ten_don_vi, nguoi_lien_he, dien_thoai, email, ghi_chu) VALUES ($dest_id, '$ten_e', '$lh_e', '$dt_e', '$em_e', '$gc_e')");
             $success = 'Đã thêm đối tác.';
         }
     }
 }
 
+// [Dòng 48 - 54]: Lấy thông tin chi tiết đối tác cần sửa khi tham số GET 'edit' tồn tại.
 $editRow = null;
 if (isset($_GET['edit'])) {
     $eid = (int) $_GET['edit'];
     if ($eid > 0) {
-        $editRow = $conn->query("SELECT * FROM doi_tac_diem_den WHERE id = $eid")->fetch_assoc();
+        $editRow = $conn->query("SELECT * FROM tbl_destination_partner WHERE id = $eid")->fetch_assoc();
     }
 }
 
-$dests = $conn->query('SELECT Dest_ID, Dest_Name FROM tbldestination ORDER BY Dest_Name')->fetch_all(MYSQLI_ASSOC);
+// [Dòng 56 - 61]: Lấy danh sách điểm đến và toàn bộ đối tác điểm đến đang hoạt động (active) để hiển thị.
+$dests = $conn->query('SELECT Dest_ID, Dest_Name FROM tbl_destination ORDER BY Dest_Name')->fetch_all(MYSQLI_ASSOC);
 $rows = $conn->query("SELECT d.*, td.Dest_Name
-    FROM doi_tac_diem_den d
-    LEFT JOIN tbldestination td ON d.dest_id = td.Dest_ID
+    FROM tbl_destination_partner d
+    LEFT JOIN tbl_destination td ON d.dest_id = td.Dest_ID
     WHERE d.trang_thai = 'active'
     ORDER BY td.Dest_Name, d.ten_don_vi")->fetch_all(MYSQLI_ASSOC);
 
+// [Dòng 63 - 66]: Cấu hình tiêu đề trang quản trị, menu điều hướng đang chọn và nạp tệp layout bắt đầu.
 $pageTitle = 'Đối tác địa điểm';
 $adminApp = 'partners';
 $adminNav = 'partners';

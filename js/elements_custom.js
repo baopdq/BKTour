@@ -25,6 +25,7 @@ $(document).ready(function()
 	1. Vars and Inits
 
 	*/
+	// [Dòng 19 - 53]: Khởi tạo các biến dùng chung và đăng ký các sự kiện scroll/resize trên trang các thành phần giao diện (elements) để cập nhật trạng thái Header. Chạy các hàm khởi tạo menu di động, thanh tiến trình (progress bars), accordions, cột mốc (milestones), loaders hình tròn và form tìm kiếm.
 
 	var menu = $('.menu');
 	var menuActive = false;
@@ -56,6 +57,7 @@ $(document).ready(function()
 	2. Set Header
 
 	*/
+	// [Dòng 60 - 88]: Hàm thay đổi kiểu hiển thị của Header (thêm/xóa class 'scrolled') dựa trên việc cuộn trang quá 100px. Đóng menu mobile nếu giao diện ở chế độ hiển thị cho máy tính.
 
 	function setHeader()
 	{
@@ -92,6 +94,7 @@ $(document).ready(function()
 	3. Init Menu
 
 	*/
+	// [Dòng 96 - 139]: Khởi tạo hành vi bật/tắt (toggle class 'active') cho menu mobile khi người dùng click vào hamburger icon hoặc nút đóng menu.
 
 	function initMenu()
 	{
@@ -143,6 +146,7 @@ $(document).ready(function()
 	4. Init Progress Bars
 
 	*/
+	// [Dòng 147 - 206]: Khởi tạo thanh tiến trình ngang (ProgressBar.Line). Sử dụng ScrollMagic để kích hoạt khi người dùng cuộn đến phần tử. Đọc phần trăm mục tiêu và màu sắc từ thuộc tính 'data-perc' và 'data-color', vẽ thanh động và hiển thị nhãn phần trăm chạy theo tiến độ.
 
 	function initProgressBars()
 	{
@@ -210,6 +214,7 @@ $(document).ready(function()
 	5. Init Accordions
 
 	*/
+	// [Dòng 214 - 274]: Khởi tạo chức năng Accordion (dạng mở rộng/thu gọn nội dung). Đọc class 'active' ban đầu để mở rộng panel bằng cách tính toán chiều cao ScrollHeight, đồng thời gắn sự kiện click vào header của accordion để toggle trạng thái mở rộng/thu gọn.
 
 	function initAccordions()
 	{
@@ -278,6 +283,7 @@ $(document).ready(function()
 	6. Initialize Milestones
 
 	*/
+	// [Dòng 282 - 331]: Hàm tạo hiệu ứng số tăng dần cho cột mốc thống kê. Dùng ScrollMagic để nhận biết phần tử hiện diện trên màn hình, chạy TweenMax trong 4 giây để tăng số từ giá trị gốc đến 'data-end-value', chèn các ký tự trước/sau số nếu có.
 
 	function initMilestones()
 	{
@@ -335,6 +341,7 @@ $(document).ready(function()
 	7. Init Loaders
 
 	*/
+	// [Dòng 339 - 371]: Tạo loader hiển thị tiến trình hình tròn (circleProgress). Sử dụng ScrollMagic để kích hoạt hiệu ứng khi cuộn tới, định hình góc bắt đầu, độ dày, màu chuyển sắc (gradient) từ cam sang xanh ngọc, và cập nhật nhãn phần trăm tương ứng.
 
 	function initLoaders()
 	{
@@ -375,6 +382,7 @@ $(document).ready(function()
 	8. Init Search Form
 
 	*/
+	// [Dòng 379 - 416]: Hàm khởi tạo thanh tìm kiếm, cho phép mở rộng form tìm kiếm khi click nút và tự động đóng form nếu click ở vị trí bất kỳ bên ngoài.
 
 	function initSearchForm()
 	{

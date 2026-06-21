@@ -1,20 +1,23 @@
 <?php require_once __DIR__ . '/../includes/config.php';
 
+// [Dòng 3 - 5]: Kiểm tra đăng nhập và quyền truy cập Admin của người dùng.
 if (!isLoggedIn() || !isAdmin()) {
     redirect(SITE_URL . '/dang-nhap.php?redirect=admin/');
 }
 
+// [Dòng 7 - 8]: Khởi tạo kết nối CSDL và kiểm tra xem bảng tbl_tour_images đã tồn tại chưa.
 $conn = getConnection();
 ensureTourImagesTable($conn);
 
-// Xóa tour
+// [Dòng 10 - 16]: Xử lý yêu cầu xóa (ẩn) tour bằng cách cập nhật cột trang_thai thành 'inactive'.
 if (isset($_GET['action']) && $_GET['action'] === 'delete' && isset($_GET['id'])) {
     $tour_id = intval($_GET['id']);
-    $conn->query("UPDATE tbtour SET trang_thai = 'inactive' WHERE Tour_ID = $tour_id");
+    $conn->query("UPDATE tbl_tour SET trang_thai = 'inactive' WHERE Tour_ID = $tour_id");
     header("Location: tours.php");
     exit();
 }
 
+// [Dòng 18 - 23]: Lọc danh sách tour theo từ khóa tìm kiếm (tên tour, mô tả).
 $keyword_raw = trim($_GET['keyword'] ?? '');
 $where = 'WHERE 1=1';
 if ($keyword_raw !== '') {
@@ -22,36 +25,39 @@ if ($keyword_raw !== '') {
     $where .= " AND (t.ten_tour LIKE '%$k%' OR t.mo_ta LIKE '%$k%' OR t.Description LIKE '%$k%')";
 }
 
+// [Dòng 25 - 30]: Thiết lập phân trang (số trang hiện tại, giới hạn mỗi trang, offset) và đếm tổng số bản ghi.
 $page = isset($_GET['page']) ? max(1, intval($_GET['page'])) : 1;
 $limit = 20;
 $offset = ($page - 1) * $limit;
 
-$total = $conn->query("SELECT COUNT(*) c FROM tbtour t $where")->fetch_assoc()['c'];
+$total = $conn->query("SELECT COUNT(*) c FROM tbl_tour t $where")->fetch_assoc()['c'];
 $pages = ceil($total / $limit);
 
+// [Dòng 32 - 53]: Thực hiện câu truy vấn lấy thông tin tour liên kết với danh mục, lấy ảnh bìa phụ đầu tiên trong thư viện ảnh và tổng số lượng ảnh phụ của mỗi tour.
 $tours = $conn->query("SELECT t.*, tc.Cat_Name,
                               cover.image_path AS gallery_cover,
                               COALESCE(cnt.total_images, 0) AS total_images
-                       FROM tbtour t
-                       LEFT JOIN tbtourcategory tc ON t.Cat_ID = tc.Cat_ID
+                       FROM tbl_tour t
+                       LEFT JOIN tbl_tour_category tc ON t.Cat_ID = tc.Cat_ID
                        LEFT JOIN (
                            SELECT x.tour_id, x.image_path
-                           FROM tbtour_images x
+                           FROM tbl_tour_images x
                            INNER JOIN (
                                SELECT tour_id, MIN(id) AS min_id
-                               FROM tbtour_images
+                               FROM tbl_tour_images
                                GROUP BY tour_id
                            ) fm ON fm.tour_id = x.tour_id AND fm.min_id = x.id
                        ) cover ON cover.tour_id = t.Tour_ID
                        LEFT JOIN (
                            SELECT tour_id, COUNT(*) AS total_images
-                           FROM tbtour_images
+                           FROM tbl_tour_images
                            GROUP BY tour_id
                        ) cnt ON cnt.tour_id = t.Tour_ID
                        $where
                        ORDER BY t.created_at DESC
                        LIMIT $limit OFFSET $offset")->fetch_all(MYSQLI_ASSOC);
 
+// [Dòng 55 - 57]: Thiết lập tiêu đề trang quản trị, menu điều hướng và nạp tệp layout bắt đầu layout-start.php.
 $pageTitle = 'Quản lý tour - Admin';
 $adminNav = 'tours';
 require __DIR__ . '/includes/layout-start.php';

@@ -1,10 +1,12 @@
 <?php
+// [Dòng 2 - 7]: Nạp tệp cấu hình hệ thống và kiểm tra xem người dùng đã đăng nhập chưa, nếu chưa sẽ chuyển hướng về trang đăng nhập.
 require_once __DIR__ . '/includes/config.php';
 
 if (!isLoggedIn()) {
     redirect(SITE_URL . '/dang-nhap.php');
 }
 
+// [Dòng 8 - 21]: Khởi tạo kết nối cơ sở dữ liệu, lọc mã đơn đặt hàng nhận từ phương thức GET và truy vấn lấy thông tin chi tiết đơn hàng (bao gồm tên tour). Kiểm tra tính sở hữu đơn của người dùng hiện tại.
 $conn = getConnection();
 $ma_don = trim((string) ($_GET['ma_don'] ?? ''));
 if ($ma_don === '') {
@@ -13,26 +15,29 @@ if ($ma_don === '') {
 
 $ma_esc = $conn->real_escape_string($ma_don);
 $booking = $conn->query(
-    "SELECT b.*, t.ten_tour FROM tblbooking b INNER JOIN tbtour t ON b.Tour_ID = t.Tour_ID WHERE b.ma_don = '$ma_esc' LIMIT 1"
+    "SELECT b.*, t.ten_tour FROM tbl_booking b INNER JOIN tbl_tour t ON b.Tour_ID = t.Tour_ID WHERE b.ma_don = '$ma_esc' LIMIT 1"
 )->fetch_assoc();
 
 if (!$booking || (int) $booking['Cu_ID'] !== (int) $_SESSION['user_id']) {
     redirect(SITE_URL . '/dat-tour-cua-toi.php');
 }
 
+// [Dòng 23 - 25]: Nếu đơn đặt hàng này đã được cấu hình/chọn điểm tập trung trước đó, chuyển hướng trực tiếp đến trang xác nhận đặt tour.
 if (!empty($booking['diem_tap_trung_id'])) {
     redirect(SITE_URL . PUBLIC_XAC_NHAN_DAT . '?ma_don=' . rawurlencode($ma_don));
 }
 
+// [Dòng 27 - 35]: Truy vấn danh sách tất cả các điểm tập trung/đón khách liên kết với mã Tour hiện tại. Nếu tour không cấu hình điểm tập trung nào, chuyển hướng đi tiếp.
 $tour_id = (int) $booking['Tour_ID'];
 $pts = $conn->query(
-    "SELECT id, ten_diem, dia_chi FROM tour_diem_tap_trung WHERE tour_id = $tour_id ORDER BY sort_order, id"
+    "SELECT id, ten_diem, dia_chi FROM tbl_tour_pickup_point WHERE tour_id = $tour_id ORDER BY sort_order, id"
 )->fetch_all(MYSQLI_ASSOC);
 
 if ($pts === []) {
     redirect(SITE_URL . PUBLIC_XAC_NHAN_DAT . '?ma_don=' . rawurlencode($ma_don));
 }
 
+// [Dòng 37 - 53]: Xử lý khi người dùng gửi biểu mẫu POST chọn điểm tập trung: Kiểm tra tính hợp lệ của ID đã chọn, cập nhật cơ sở dữ liệu và chuyển hướng đến trang xác nhận đặt tour.
 $error = '';
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $pid = (int) ($_POST['diem_tap_trung_id'] ?? 0);
@@ -47,15 +52,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $error = 'Vui lòng chọn điểm tập trung hợp lệ.';
     } else {
         $bid = (int) $booking['B_ID'];
-        $conn->query("UPDATE tblbooking SET diem_tap_trung_id = $pid WHERE B_ID = $bid AND Cu_ID = " . (int) $_SESSION['user_id']);
+        $conn->query("UPDATE tbl_booking SET diem_tap_trung_id = $pid WHERE B_ID = $bid AND Cu_ID = " . (int) $_SESSION['user_id']);
         redirect(SITE_URL . PUBLIC_XAC_NHAN_DAT . '?ma_don=' . rawurlencode($ma_don));
     }
 }
 
+// [Dòng 55 - 57]: Cấu hình tiêu đề trang và nạp giao diện header của hệ thống.
 $pageTitle = 'Chọn điểm tập trung';
 require __DIR__ . '/includes/header.php';
 ?>
 
+<!-- [Dòng 59 - 81]: Giao diện HTML của trang lựa chọn điểm tập trung hiển thị tên tour, mã đơn đặt hàng và danh sách các điểm tập trung dưới dạng nút chọn radio. -->
 <div class="container" style="margin: 100px auto; max-width: 640px;">
     <h1 style="font-size: 26px; margin-bottom: 12px;">Chọn điểm tập trung</h1>
     <p style="color: var(--text-muted); margin-bottom: 24px;">Tour: <strong><?= sanitize($booking['ten_tour']) ?></strong> — Mã đơn <strong><?= sanitize($booking['ma_don']) ?></strong></p>
@@ -80,5 +87,9 @@ require __DIR__ . '/includes/header.php';
     </form>
 </div>
 
-<?php require __DIR__ . '/includes/footer.php';
+<?php
+// [Dòng 83 - 84]: Nạp tệp footer kết thúc và giải phóng đóng kết nối cơ sở dữ liệu.
+require __DIR__ . '/includes/footer.php';
 $conn->close();
+?>
+

@@ -25,6 +25,7 @@ $(document).ready(function()
 	1. Vars and Inits
 
 	*/
+	// [Dòng 19 - 52]: Thiết lập các biến chung cho trang chủ (menu, header, searchActive) và đăng ký sự kiện resize/scroll của window để cập nhật Header. Đồng thời chạy các hàm khởi tạo slider trang chủ, menu, tabs tìm kiếm, CTA slider, slider đánh giá khách hàng và form tìm kiếm.
 
 	var menu = $('.menu');
 	var menuActive = false;
@@ -55,6 +56,7 @@ $(document).ready(function()
 	2. Set Header
 
 	*/
+	// [Dòng 59 - 87]: Hàm kiểm tra cuộn trang để thêm/xóa class 'scrolled' cho header nhằm đổi màu nền/kích thước khi người dùng cuộn xuống quá 100px. Đồng thời đóng menu mobile nếu đang mở trên màn hình rộng.
 
 	function setHeader()
 	{
@@ -91,6 +93,7 @@ $(document).ready(function()
 	3. Init Home Slider
 
 	*/
+	// [Dòng 95 - 184]: Khởi tạo slider chính (Owl Carousel) ở trang chủ với cấu hình lặp và tốc độ trượt. Tích hợp các nút điều hướng Tới/Lui tùy chỉnh, cập nhật trạng thái các nút chấm (dots) tương ứng, và cấu hình hiệu ứng hoạt ảnh (animate.css) khi chuyển slide.
 
 	function initHomeSlider()
 	{
@@ -188,6 +191,7 @@ $(document).ready(function()
 	4. Init Menu
 
 	*/
+	// [Dòng 192 - 237]: Đăng ký sự kiện click chuột cho nút Hamburger và nút đóng menu. Khi người dùng click, thêm hoặc xóa class 'active' cho menu mobile.
 
 	function initMenu()
 	{
@@ -241,6 +245,7 @@ $(document).ready(function()
 	5. Init Search
 
 	*/
+	// [Dòng 245 - 260]: Thiết lập hành vi chuyển đổi qua lại giữa các tab tìm kiếm (search tab). Khi click vào một tab (ví dụ: Tours, Khách sạn, Vé máy bay...), tab đó sẽ nhận class 'active' và bảng tìm kiếm tương ứng (search panel) sẽ hiển thị lên.
 
 	function initSearch()
 	{
@@ -264,6 +269,7 @@ $(document).ready(function()
 	6. Init CTA Slider
 
 	*/
+	// [Dòng 268 - 305]: Khởi tạo slider Owl Carousel cho khu vực Call To Action (CTA). Thiết lập chuyển slide đơn, tự động lặp và đăng ký sự kiện cho nút điều hướng Tới/Lui tùy chỉnh.
 
 	function initCtaSlider()
 	{
@@ -309,6 +315,7 @@ $(document).ready(function()
 	7. Init Testimonials Slider
 
 	*/
+	// [Dòng 313 - 356]: Khởi tạo slider Owl Carousel cho khu vực ý kiến khách hàng (testimonials). Hỗ trợ responsive hiển thị số lượng item khác nhau theo kích thước màn hình (1 cột trên di động, 2 cột trên tablet, 3 cột trên máy tính).
 
 	function initTestSlider()
 	{
@@ -360,6 +367,7 @@ $(document).ready(function()
 	8. Init Search Form
 
 	*/
+	// [Dòng 364 - 401]: Thiết lập bật/tắt form tìm kiếm chính. Cho phép click vào icon tìm kiếm để mở form và tự động ẩn form này đi khi click ở bất kỳ nơi nào ngoài ô nhập liệu.
 
 	function initSearchForm()
 	{

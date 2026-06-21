@@ -1,18 +1,20 @@
-﻿<?php
+<?php
+// [Dòng 1 - 5]: Nạp tệp cấu hình hệ thống, thiết lập kết nối cơ sở dữ liệu và đảm bảo bảng hình ảnh tour tồn tại.
 require_once __DIR__ . '/includes/config.php';
 $conn = getConnection();
 ensureTourImagesTable($conn);
 
+// [Dòng 6 - 28]: Truy vấn lấy danh sách 6 tour mới nhất có trạng thái hoạt động (active), kèm theo thông tin danh mục, điểm đến và ảnh đại diện đầu tiên.
 $intro_tours_query = "SELECT t.*, tc.Cat_Name, d.Dest_Name, cover.image_path AS gallery_cover
-                      FROM tbtour t 
-                      LEFT JOIN tbtourcategory tc ON t.Cat_ID = tc.Cat_ID
-                      LEFT JOIN tbldestination d ON t.Dest_ID = d.Dest_ID
+                      FROM tbl_tour t 
+                      LEFT JOIN tbl_tour_category tc ON t.Cat_ID = tc.Cat_ID
+                      LEFT JOIN tbl_destination d ON t.Dest_ID = d.Dest_ID
                       LEFT JOIN (
                           SELECT x.tour_id, x.image_path
-                          FROM tbtour_images x
+                          FROM tbl_tour_images x
                           INNER JOIN (
                               SELECT tour_id, MIN(id) AS min_id
-                              FROM tbtour_images
+                              FROM tbl_tour_images
                               GROUP BY tour_id
                           ) fm ON fm.tour_id = x.tour_id AND fm.min_id = x.id
                       ) cover ON cover.tour_id = t.Tour_ID
@@ -27,7 +29,8 @@ if ($intro_tours_result) {
     }
 }
 
-$trending_dests_query = "SELECT * FROM tbldestination LIMIT 8";
+// [Dòng 30 - 37]: Lấy danh sách tối đa 8 điểm đến phổ biến từ bảng tbl_destination để phục vụ phần lọc danh mục.
+$trending_dests_query = "SELECT * FROM tbl_destination LIMIT 8";
 $trending_dests_result = $conn->query($trending_dests_query);
 $trending_dests = [];
 if ($trending_dests_result) {
@@ -36,6 +39,7 @@ if ($trending_dests_result) {
     }
 }
 
+// [Dòng 39 - 46]: Định nghĩa hàm bổ trợ homeTourExcerpt để cắt ngắn mô tả tour xuống dưới 110 ký tự, hiển thị dạng tóm tắt kèm dấu ba chấm.
 function homeTourExcerpt(array $tour): string {
     $raw = $tour['mo_ta'] ?? $tour['Description'] ?? '';
     $plain = strip_tags((string) $raw);
@@ -45,6 +49,7 @@ function homeTourExcerpt(array $tour): string {
     return strlen($plain) > 110 ? substr($plain, 0, 110) . '…' : $plain;
 }
 
+// [Dòng 48 - 62]: Thiết lập hàm ẩn danh để thêm ảnh nền trang chủ (hero slides) từ danh sách ảnh tour và thư mục ảnh mẫu, kiểm tra trùng lặp và tính hợp lệ của tệp tin.
 /** Ảnh nền hero — ưu tiên ảnh tour, bổ sung ảnh mẫu trong /images */
 $hero_slides = [];
 $seenHero = [];
@@ -61,6 +66,7 @@ $addHeroSlide = static function (string $path) use (&$hero_slides, &$seenHero): 
     $hero_slides[] = $path;
 };
 
+// [Dòng 64 - 85]: Tổng hợp danh sách tối đa 8 ảnh nền phù hợp cho slider chính của trang chủ từ ảnh tour và các tệp ảnh tĩnh.
 foreach ($intro_tours as $t) {
     $img = getTourDisplayImage($t);
     if ($img !== '' && $img !== 'images/placeholder.jpg') {
@@ -83,10 +89,14 @@ if ($hero_slides === []) {
     $hero_slides[] = 'images/1.jpg';
 }
 $hero_slides = array_slice($hero_slides, 0, 8);
+// [Dòng 86 - 88]: Thiết lập tiêu đề trang chủ và nhúng tệp tiêu đề header.php.
 $pageTitle = 'Trang chủ';
 require __DIR__ . '/includes/header.php';
 ?>
 
+<?php
+// [Dòng 90 - 117]: Định nghĩa các đoạn CSS nội bộ phục vụ giao diện trang chủ bao gồm chiều cao banner hero, các viên thuốc điểm đến (dest-pills), và các khối liên hệ ngắn.
+?>
 <style>
     .hero { min-height: 88vh; }
     .dest-pills { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 28px; }
@@ -116,6 +126,9 @@ require __DIR__ . '/includes/header.php';
     }
 </style>
 
+<?php
+// [Dòng 119 - 161]: Phần giao diện chính (Hero Section) chứa slider ảnh tự động chạy, thông tin tiêu đề, form tìm kiếm nhanh và khối thống kê lượt truy cập.
+?>
 <!-- Hero -->
 <section class="hero" aria-label="Giới thiệu Du lịch Tây Nam Bộ">
     <div class="hero-slider" data-interval="5500" aria-hidden="true">
@@ -160,6 +173,9 @@ require __DIR__ . '/includes/header.php';
     </div>
 </section>
 
+<?php
+// [Dòng 163 - 206]: Phần hiển thị danh sách các tour du lịch nổi bật đang mở bán dưới dạng thẻ lưới (grid layout) kèm giá tiền và liên kết xem chi tiết.
+?>
 <!-- Tour nổi bật -->
 <section class="section" style="background: var(--white);">
     <div class="container">
@@ -205,6 +221,9 @@ require __DIR__ . '/includes/header.php';
     </div>
 </section>
 
+<?php
+// [Dòng 208 - 230]: Khối hiển thị các tỉnh thành nổi bật ở Tây Nam Bộ hỗ trợ khách hàng bấm để lọc nhanh danh sách tour theo tỉnh.
+?>
 <!-- Điểm đến -->
 <?php if (!empty($trending_dests)): ?>
 <section class="section" style="background: var(--bg);">
@@ -229,6 +248,9 @@ require __DIR__ . '/includes/header.php';
 </section>
 <?php endif; ?>
 
+<?php
+// [Dòng 232 - 258]: Khối giới thiệu các ưu điểm vượt trội và cam kết chất lượng dịch vụ của đơn vị lữ hành (Hướng dẫn bản địa, Giá cả rõ ràng, Hỗ trợ nhanh).
+?>
 <!-- Lý do chọn -->
 <section class="section" style="background: var(--white);">
     <div class="container">
@@ -257,6 +279,9 @@ require __DIR__ . '/includes/header.php';
     </div>
 </section>
 
+<?php
+// [Dòng 260 - 268]: Khối kêu gọi hành động (Call To Action) hướng dẫn người dùng xem các chương trình khuyến mãi hoặc tin tức cẩm nang.
+?>
 <!-- CTA -->
 <section class="cta-section">
     <h2>Sẵn sàng khởi hành?</h2>
@@ -267,6 +292,9 @@ require __DIR__ . '/includes/header.php';
     </div>
 </section>
 
+<?php
+// [Dòng 270 - 277]: Phần biểu mẫu liên hệ nhanh ở chân trang chủ khuyến khích khách hàng gửi yêu cầu tư vấn lịch trình riêng.
+?>
 <!-- Liên hệ ngắn -->
 <section class="home-contact">
     <div class="container home-contact-inner">
@@ -277,5 +305,6 @@ require __DIR__ . '/includes/header.php';
 </section>
 
 <?php
+// [Dòng 279 - 282]: Nạp phần footer chân trang và đóng kết nối cơ sở dữ liệu MySQL hoạt động.
 require __DIR__ . '/includes/footer.php';
 $conn->close();

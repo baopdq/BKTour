@@ -7,6 +7,7 @@
 /**
  * @return array{sent: int, skipped: int, failed: int, messages: string[]}
  */
+// [Dòng 10 - 169]: Định nghĩa hàm schedule_assignment_notify truy vấn thông tin lịch chạy xe, nhà xe, đối tác, hướng dẫn viên và thực hiện gửi email thông báo chi tiết lịch phân công tới các địa chỉ email liên quan được tìm thấy.
 function schedule_assignment_notify(mysqli $conn, int $scheduleId, int $tourId): array
 {
     $out = ['sent' => 0, 'skipped' => 0, 'failed' => 0, 'messages' => []];
@@ -24,11 +25,11 @@ function schedule_assignment_notify(mysqli $conn, int $scheduleId, int $tourId):
             x.id AS xe_table_id, x.bien_so, x.so_ghe AS xe_so_ghe,
             nx.id AS nha_xe_id, nx.ten_nha_xe, nx.email AS nha_xe_email,
             dtd.id AS doi_tac_id, dtd.ten_don_vi, dtd.email AS doi_tac_email, dtd.nguoi_lien_he AS doi_tac_lh, dtd.dien_thoai AS doi_tac_phone
-         FROM lich_khai_hanh lk
-         INNER JOIN tbtour t ON lk.tour_id = t.Tour_ID
-         LEFT JOIN xe x ON lk.xe_id = x.id
-         LEFT JOIN nha_xe nx ON x.nha_xe_id = nx.id
-         LEFT JOIN doi_tac_diem_den dtd ON lk.doi_tac_diem_id = dtd.id
+         FROM tbl_departure_schedule lk
+         INNER JOIN tbl_tour t ON lk.tour_id = t.Tour_ID
+         LEFT JOIN tbl_vehicle x ON lk.xe_id = x.id
+         LEFT JOIN tbl_transport_provider nx ON x.nha_xe_id = nx.id
+         LEFT JOIN tbl_destination_partner dtd ON lk.doi_tac_diem_id = dtd.id
          WHERE lk.id = $scheduleId AND lk.tour_id = $tourId
          LIMIT 1"
     );
@@ -37,7 +38,7 @@ function schedule_assignment_notify(mysqli $conn, int $scheduleId, int $tourId):
         $out['messages'][] = 'Không tìm thấy lịch.';
         return $out;
     }
-    $lxq = $conn->query("SELECT COUNT(*) c FROM lich_khai_hanh_xe WHERE lich_id = $scheduleId");
+    $lxq = $conn->query("SELECT COUNT(*) c FROM tbl_schedule_vehicle WHERE lich_id = $scheduleId");
     $hasLx = $lxq && (int) $lxq->fetch_assoc()['c'] > 0;
     if (!$hasLx && (empty($row['xe_table_id']) || (int) $row['xe_table_id'] <= 0)) {
         $out['messages'][] = 'Chưa gán xe — không gửi thông báo.';
@@ -62,7 +63,7 @@ function schedule_assignment_notify(mysqli $conn, int $scheduleId, int $tourId):
 
     $nhaId = (int) ($row['nha_xe_id'] ?? 0);
     if ($nhaId > 0) {
-        $r1 = $conn->query("SELECT Cu_Email, Cu_Name FROM tblcustomer WHERE role = 'nha_xe' AND linked_nha_xe_id = $nhaId AND Cu_Email IS NOT NULL AND Cu_Email <> ''");
+        $r1 = $conn->query("SELECT Cu_Email, Cu_Name FROM tbl_customer WHERE role = 'nha_xe' AND linked_nha_xe_id = $nhaId AND Cu_Email IS NOT NULL AND Cu_Email <> ''");
         if ($r1) {
             while ($u = $r1->fetch_assoc()) {
                 $add($recipients, (string) $u['Cu_Email'], 'Tài khoản nhà xe (' . ($u['Cu_Name'] ?? '') . ')');
@@ -71,7 +72,7 @@ function schedule_assignment_notify(mysqli $conn, int $scheduleId, int $tourId):
     }
     $dtId = (int) ($row['doi_tac_id'] ?? 0);
     if ($dtId > 0) {
-        $r2 = $conn->query("SELECT Cu_Email, Cu_Name FROM tblcustomer WHERE role = 'doi_tac' AND linked_doi_tac_id = $dtId AND Cu_Email IS NOT NULL AND Cu_Email <> ''");
+        $r2 = $conn->query("SELECT Cu_Email, Cu_Name FROM tbl_customer WHERE role = 'doi_tac' AND linked_doi_tac_id = $dtId AND Cu_Email IS NOT NULL AND Cu_Email <> ''");
         if ($r2) {
             while ($u = $r2->fetch_assoc()) {
                 $add($recipients, (string) $u['Cu_Email'], 'Tài khoản đối tác (' . ($u['Cu_Name'] ?? '') . ')');
@@ -106,9 +107,9 @@ function schedule_assignment_notify(mysqli $conn, int $scheduleId, int $tourId):
     if ($hasLx) {
         $lx = $conn->query(
             "SELECT lx.so_cho_con, x.bien_so, x.so_ghe, nx.ten_nha_xe
-             FROM lich_khai_hanh_xe lx
-             INNER JOIN xe x ON lx.xe_id = x.id
-             INNER JOIN nha_xe nx ON x.nha_xe_id = nx.id
+             FROM tbl_schedule_vehicle lx
+             INNER JOIN tbl_vehicle x ON lx.xe_id = x.id
+             INNER JOIN tbl_transport_provider nx ON x.nha_xe_id = nx.id
              WHERE lx.lich_id = $scheduleId
              ORDER BY lx.sort_order, lx.id"
         );
@@ -168,6 +169,7 @@ function schedule_assignment_notify(mysqli $conn, int $scheduleId, int $tourId):
     return $out;
 }
 
+// [Dòng 171 - 177]: Hàm schedule_notify_encode_subject thực hiện chuyển đổi và mã hóa tiêu đề email dạng UTF-8 sang chuẩn MIME để tránh lỗi hiển thị tiếng Việt có dấu.
 function schedule_notify_encode_subject(string $subject): string
 {
     if (function_exists('mb_encode_mimeheader')) {
@@ -176,6 +178,7 @@ function schedule_notify_encode_subject(string $subject): string
     return '=?UTF-8?B?' . base64_encode($subject) . '?=';
 }
 
+// [Dòng 179 - 187]: Hàm schedule_notify_log_fail ghi nhận chi tiết lỗi gửi email vào file logs/schedule-notify.log để phục vụ công tác giám sát, gỡ lỗi.
 function schedule_notify_log_fail(string $to, string $subject): void
 {
     $dir = dirname(__DIR__) . '/logs';

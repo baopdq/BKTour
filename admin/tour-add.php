@@ -1,18 +1,22 @@
 <?php
 require_once __DIR__ . '/../includes/config.php';
 
+// [Dòng 4 - 6]: Kiểm tra trạng thái đăng nhập và quyền truy cập Admin của người dùng.
 if (!isLoggedIn() || !isAdmin()) {
     redirect(SITE_URL . '/dang-nhap.php?redirect=admin/');
 }
 
+// [Dòng 8 - 11]: Khởi tạo kết nối CSDL, các biến chứa lỗi/thành công và mã số của tour mới sau khi chèn.
 $conn = getConnection();
 $error = '';
 $success = '';
 $newTourId = 0;
 
-$categories = $conn->query('SELECT * FROM tbtourcategory ORDER BY Cat_Name')->fetch_all(MYSQLI_ASSOC);
-$destinations = $conn->query('SELECT * FROM tbldestination ORDER BY Dest_Name')->fetch_all(MYSQLI_ASSOC);
+// [Dòng 13 - 14]: Lấy danh sách các danh mục tour và các điểm đến để điền vào menu lựa chọn (select options).
+$categories = $conn->query('SELECT * FROM tbl_tour_category ORDER BY Cat_Name')->fetch_all(MYSQLI_ASSOC);
+$destinations = $conn->query('SELECT * FROM tbl_destination ORDER BY Dest_Name')->fetch_all(MYSQLI_ASSOC);
 
+// [Dòng 16 - 57]: Xử lý yêu cầu POST gửi từ biểu mẫu thêm tour. Lưu các trường dữ liệu bắt buộc, xử lý tải lên các tệp ảnh và cập nhật ảnh đại diện (Tour_Image).
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $ten_tour = trim($_POST['ten_tour'] ?? '');
     $cat_id = (int) ($_POST['cat_id'] ?? 0);
@@ -33,17 +37,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $dur_esc = $conn->real_escape_string($thoi_gian_label);
         $dest_sql = $dest_id > 0 ? (string) $dest_id : 'NULL';
 
-        $insert = "INSERT INTO tbtour (ten_tour, Cat_ID, Dest_ID, thoi_gian, Price_Adult, Price_Child, Duration, Vehicle, Description, mo_ta, itinerary, trang_thai, created_at)
+        $insert = "INSERT INTO tbl_tour (ten_tour, Cat_ID, Dest_ID, thoi_gian, Price_Adult, Price_Child, Duration, Vehicle, Description, mo_ta, itinerary, trang_thai, created_at)
                    VALUES ('$ten_esc', $cat_id, $dest_sql, '$dur_esc', $price_adult, $price_child, '$dur_esc', '', '$mo_esc', '$mo_esc', '$it_esc', 'active', NOW())";
 
         if ($conn->query($insert)) {
             $newTourId = (int) $conn->insert_id;
             $uploadResult = saveTourGalleryUploads($conn, $newTourId, $_FILES['tour_images'] ?? []);
             if ($uploadResult['saved'] > 0) {
-                $cover = $conn->query("SELECT image_path FROM tbtour_images WHERE tour_id = $newTourId ORDER BY id ASC LIMIT 1")->fetch_assoc();
+                $cover = $conn->query("SELECT image_path FROM tbl_tour_images WHERE tour_id = $newTourId ORDER BY id ASC LIMIT 1")->fetch_assoc();
                 if ($cover && !empty($cover['image_path'])) {
                     $coverPath = $conn->real_escape_string((string) $cover['image_path']);
-                    $conn->query("UPDATE tbtour SET Tour_Image = '$coverPath' WHERE Tour_ID = $newTourId");
+                    $conn->query("UPDATE tbl_tour SET Tour_Image = '$coverPath' WHERE Tour_ID = $newTourId");
                 }
             }
             if (!empty($uploadResult['errors'])) {
@@ -56,6 +60,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
+// [Dòng 59 - 61]: Thiết lập tiêu đề trang quản trị, menu điều hướng và nạp layout bắt đầu layout-start.php.
 $pageTitle = 'Thêm tour mới - Admin';
 $adminNav = 'tour-add';
 require __DIR__ . '/includes/layout-start.php';

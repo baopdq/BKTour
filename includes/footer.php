@@ -1,4 +1,4 @@
-<!-- FOOTER -->
+<!-- [Dòng 2 - 18]: Khối chân trang trên cùng (footer-top) hiển thị biểu tượng thương hiệu, thông điệp giới thiệu và liên kết tới các mạng xã hội. -->
 <footer class="footer">
     <div class="footer-top">
         <div class="container">
@@ -17,6 +17,7 @@
                     </div>
                 </div>
 
+                <!-- [Dòng 20 - 28]: Danh sách các liên kết nhanh để xem các tour du lịch miền Tây tiêu biểu. -->
                 <div class="footer-links">
                     <h4>Tour Tây Nam Bộ</h4>
                     <ul>
@@ -27,6 +28,7 @@
                     </ul>
                 </div>
 
+                <!-- [Dòng 30 - 38]: Danh sách các liên kết hỗ trợ khách hàng như quy định đặt tour, điều khoản và chính sách. -->
                 <div class="footer-links">
                     <h4>Hỗ Trợ</h4>
                     <ul>
@@ -37,6 +39,7 @@
                     </ul>
                 </div>
 
+                <!-- [Dòng 40 - 48]: Thông tin chi tiết phương thức liên lạc như địa chỉ văn phòng, hotline, email và giờ mở cửa. -->
                 <div class="footer-contact">
                     <h4>Liên Hệ</h4>
                     <ul>
@@ -49,6 +52,7 @@
             </div>
         </div>
     </div>
+    <!-- [Dòng 52 - 57]: Khối chân trang dưới cùng hiển thị thông tin bản quyền thuộc về trang web, có hiển thị năm hiện tại. -->
     <div class="footer-bottom">
         <div class="container">
             <p>&copy; <?= date('Y') ?> <?= SITE_NAME ?>. Bản quyền thuộc về Du Lịch Tây Nam Bộ.</p>
@@ -56,8 +60,10 @@
     </div>
 </footer>
 
+<!-- [Dòng 59]: Thực hiện xuất các mã script bổ sung (nếu có) được định nghĩa từ trang gọi. -->
 <?php if (!empty($extraScripts)) { echo $extraScripts; } ?>
 <?php
+// [Dòng 60 - 64]: Lấy dấu thời gian thay đổi tệp tin main.js để làm số phiên bản (cache-busting), ngăn chặn trình duyệt lưu bộ nhớ đệm khi cập nhật code.
 $mainJsPath = dirname(__DIR__) . '/js/main.js';
 $mainJsVer = is_file($mainJsPath) ? (string) filemtime($mainJsPath) : '1';
 ?>

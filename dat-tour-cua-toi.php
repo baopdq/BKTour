@@ -1,22 +1,24 @@
-<?php require_once __DIR__ . '/includes/config.php';
+<?php
+// [Dòng 1 - 6]: Nạp cấu hình hệ thống và kiểm chứng quyền đăng nhập, chuyển hướng người dùng về trang đăng nhập nếu chưa đăng nhập.
+require_once __DIR__ . '/includes/config.php';
 
 if (!isLoggedIn()) {
     redirect(SITE_URL . '/dang-nhap.php');
 }
 
+// [Dòng 7 - 26]: Khởi tạo kết nối CSDL và thực hiện truy vấn JOIN lấy danh sách toàn bộ các đơn đặt tour thuộc sở hữu của tài khoản khách hàng hiện tại (kèm theo tên tour, ảnh đại diện, lịch trình xe chạy và ngày đi), sau đó lưu vào danh sách mảng.
 $conn = getConnection();
 $user_id = $_SESSION['user_id'];
 
-// Lấy danh sách đơn đặt tour
 $query = "SELECT dt.*, t.ten_tour, t.Tour_Image, d.Dest_Name,
           lk.ngay_khai_hanh, lk.gio_xuat_phat,
           x.bien_so, nx.ten_nha_xe
-          FROM tblbooking dt
-          JOIN tbtour t ON dt.Tour_ID = t.Tour_ID
-          LEFT JOIN tbldestination d ON t.Dest_ID = d.Dest_ID
-          LEFT JOIN lich_khai_hanh lk ON dt.schedule_id = lk.id
-          LEFT JOIN xe x ON lk.xe_id = x.id
-          LEFT JOIN nha_xe nx ON x.nha_xe_id = nx.id
+          FROM tbl_booking dt
+          JOIN tbl_tour t ON dt.Tour_ID = t.Tour_ID
+          LEFT JOIN tbl_destination d ON t.Dest_ID = d.Dest_ID
+          LEFT JOIN tbl_departure_schedule lk ON dt.schedule_id = lk.id
+          LEFT JOIN tbl_vehicle x ON lk.xe_id = x.id
+          LEFT JOIN tbl_transport_provider nx ON x.nha_xe_id = nx.id
           WHERE dt.Cu_ID = $user_id
           ORDER BY dt.created_at DESC";
 $result = $conn->query($query);
@@ -25,10 +27,11 @@ while ($row = $result->fetch_assoc()) {
     $bookings[] = $row;
 }
 
+// [Dòng 28 - 29]: Thiết lập tiêu đề trang quản lý đơn và nạp tệp header của giao diện chung.
 $pageTitle = "Đơn Đặt Tour Của Tôi";
 require __DIR__ . '/includes/header.php';
 
-// Hàm định dạng trạng thái
+// [Dòng 31 - 40]: Hàm định nghĩa mã màu CSS và hiển thị văn bản tương ứng với các trạng thái đơn hàng (Đang chờ xử lý, Đã được xác nhận, Đã hủy đơn).
 function getStatusBadge($status) {
     $badges = [
         'pending' => ['background' => '#fff3cd', 'color' => '#856404', 'text' => 'Đang chờ'],
@@ -40,6 +43,7 @@ function getStatusBadge($status) {
 }
 ?>
 
+<!-- [Dòng 43 - 116]: Giao diện HTML hiển thị bảng danh sách các đơn đặt tour của khách hàng (Mã đơn, Tên tour/địa điểm/phương tiện đón khách, Ngày tạo đơn, Số hành khách, Tổng số tiền thanh toán, Trạng thái và phím bấm liên kết dẫn tới trang Xem chi tiết). Nếu khách chưa mua tour nào, hiển thị nút bấm gợi ý mua hàng. -->
 <div class="container" style="margin-top: 100px; margin-bottom: 100px;">
     <h1 style="margin-bottom: 40px;">Danh Sách Đơn Đặt Tour</h1>
 
@@ -115,4 +119,9 @@ function getStatusBadge($status) {
     <?php endif; ?>
 </div>
 
-<?php require __DIR__ . '/includes/footer.php'; $conn->close(); ?>
+<?php
+// [Dòng 118 - 118]: Nạp tệp footer chung kết thúc HTML và ngắt kết nối cơ sở dữ liệu.
+require __DIR__ . '/includes/footer.php';
+$conn->close();
+?>
+

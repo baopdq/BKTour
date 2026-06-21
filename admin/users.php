@@ -1,14 +1,16 @@
 <?php require_once __DIR__ . '/../includes/config.php';
 
+// [Dòng 3 - 5]: Kiểm tra trạng thái đăng nhập và quyền quản trị Admin.
 if (!isLoggedIn() || !isAdmin()) {
     redirect(SITE_URL . '/dang-nhap.php?redirect=admin/');
 }
 
+// [Dòng 7 - 9]: Kết nối CSDL và khởi tạo các biến thông báo lỗi, thành công.
 $conn = getConnection();
 $error = '';
 $success = '';
 
-// Thêm người dùng
+// [Dòng 12 - 76]: Xử lý POST yêu cầu thêm người dùng mới (validate thông tin bắt buộc, băm mật khẩu, kiểm tra email trùng lặp và chèn dữ liệu kèm các gán liên kết nhà xe hoặc đối tác nếu chọn).
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['add_user'])) {
     $ho_ten = trim($_POST['ho_ten'] ?? '');
     $email = trim($_POST['email'] ?? '');
@@ -36,18 +38,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['add_user'])) {
         $error = 'Vui lòng chọn đối tác địa điểm cho vai trò này.';
     } else {
         $emailEsc = $conn->real_escape_string($email);
-        $check = $conn->query("SELECT Cu_ID FROM tblcustomer WHERE Cu_Email = '$emailEsc' LIMIT 1");
+        $check = $conn->query("SELECT Cu_ID FROM tbl_customer WHERE Cu_Email = '$emailEsc' LIMIT 1");
         if ($check && $check->num_rows > 0) {
             $error = 'Email đã tồn tại, vui lòng dùng email khác.';
         } else {
             if ($linked_nha > 0) {
-                $ok = $conn->query("SELECT id FROM nha_xe WHERE id = $linked_nha AND trang_thai = 'active' LIMIT 1");
+                $ok = $conn->query("SELECT id FROM tbl_transport_provider WHERE id = $linked_nha AND trang_thai = 'active' LIMIT 1");
                 if (!$ok || $ok->num_rows === 0) {
                     $linked_nha = 0;
                 }
             }
             if ($linked_dt > 0) {
-                $ok2 = $conn->query("SELECT id FROM doi_tac_diem_den WHERE id = $linked_dt AND trang_thai = 'active' LIMIT 1");
+                $ok2 = $conn->query("SELECT id FROM tbl_destination_partner WHERE id = $linked_dt AND trang_thai = 'active' LIMIT 1");
                 if (!$ok2 || $ok2->num_rows === 0) {
                     $linked_dt = 0;
                 }
@@ -64,7 +66,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['add_user'])) {
                 $lnx = $linked_nha > 0 ? (string) $linked_nha : 'NULL';
                 $ldt = $linked_dt > 0 ? (string) $linked_dt : 'NULL';
                 $now = date('Y-m-d H:i:s');
-                $conn->query("INSERT INTO tblcustomer (Cu_Name, Cu_Email, Cu_Phone, Cu_Password, role, linked_nha_xe_id, linked_doi_tac_id, created_at) VALUES ('$ho_ten_e', '$emailEsc', '$phone_e', '$pwd_hash', '$role_e', $lnx, $ldt, '$now')");
+                $conn->query("INSERT INTO tbl_customer (Cu_Name, Cu_Email, Cu_Phone, Cu_Password, role, linked_nha_xe_id, linked_doi_tac_id, created_at) VALUES ('$ho_ten_e', '$emailEsc', '$phone_e', '$pwd_hash', '$role_e', $lnx, $ldt, '$now')");
                 if ($conn->affected_rows > 0) {
                     $success = 'Đã thêm người dùng mới.';
                 } else {
@@ -75,16 +77,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['add_user'])) {
     }
 }
 
-// Xóa người dùng
+// [Dòng 78 - 86]: Xử lý xóa tài khoản người dùng theo tham số GET 'action=delete' (không được tự xóa chính tài khoản đang đăng nhập).
 if (isset($_GET['action']) && $_GET['action'] === 'delete' && isset($_GET['id'])) {
     $user_id = intval($_GET['id']);
-    if ($user_id != $_SESSION['user_id']) { // Không xóa chính mình
-        $conn->query("DELETE FROM tblcustomer WHERE Cu_ID = $user_id");
+    if ($user_id != $_SESSION['user_id']) {
+        $conn->query("DELETE FROM tbl_customer WHERE Cu_ID = $user_id");
     }
     header("Location: users.php");
     exit();
 }
 
+// [Dòng 88 - 93]: Tìm kiếm người dùng theo từ khóa truyền lên qua GET URL.
 $keyword_raw = trim($_GET['keyword'] ?? '');
 $where = 'WHERE 1=1';
 if ($keyword_raw !== '') {
@@ -92,24 +95,28 @@ if ($keyword_raw !== '') {
     $where .= " AND (u.Cu_Name LIKE '%$k%' OR u.Cu_Email LIKE '%$k%' OR u.Cu_Phone LIKE '%$k%')";
 }
 
+// [Dòng 95 - 100]: Phân trang người dùng (số trang hiện tại, giới hạn mỗi trang, offset) và đếm tổng số bản ghi.
 $page = isset($_GET['page']) ? max(1, intval($_GET['page'])) : 1;
 $limit = 20;
 $offset = ($page - 1) * $limit;
 
-$total = $conn->query("SELECT COUNT(*) c FROM tblcustomer u $where")->fetch_assoc()['c'];
+$total = $conn->query("SELECT COUNT(*) c FROM tbl_customer u $where")->fetch_assoc()['c'];
 $pages = ceil($total / $limit);
 
-$users = $conn->query("SELECT u.* FROM tblcustomer u $where ORDER BY u.created_at DESC LIMIT $limit OFFSET $offset")->fetch_all(MYSQLI_ASSOC);
+// [Dòng 102]: Thực hiện câu truy vấn lấy danh sách tài khoản theo phân trang và tìm kiếm.
+$users = $conn->query("SELECT u.* FROM tbl_customer u $where ORDER BY u.created_at DESC LIMIT $limit OFFSET $offset")->fetch_all(MYSQLI_ASSOC);
 
-$nha_opts = $conn->query("SELECT id, ten_nha_xe FROM nha_xe WHERE trang_thai = 'active' ORDER BY ten_nha_xe")->fetch_all(MYSQLI_ASSOC);
+// [Dòng 104 - 111]: Lấy danh sách các nhà xe và đối tác địa điểm đang hoạt động để làm dữ liệu gán liên kết cho người dùng.
+$nha_opts = $conn->query("SELECT id, ten_nha_xe FROM tbl_transport_provider WHERE trang_thai = 'active' ORDER BY ten_nha_xe")->fetch_all(MYSQLI_ASSOC);
 $dt_opts = $conn->query(
     "SELECT d.id, d.ten_don_vi, td.Dest_Name
-     FROM doi_tac_diem_den d
-     LEFT JOIN tbldestination td ON d.dest_id = td.Dest_ID
+     FROM tbl_destination_partner d
+     LEFT JOIN tbl_destination td ON d.dest_id = td.Dest_ID
      WHERE d.trang_thai = 'active'
      ORDER BY td.Dest_Name, d.ten_don_vi"
 )->fetch_all(MYSQLI_ASSOC);
 
+// [Dòng 113 - 115]: Cấu hình tiêu đề trang quản trị, menu điều hướng đang chọn và nạp tệp layout bắt đầu.
 $pageTitle = 'Quản lý người dùng - Admin';
 $adminNav = 'users';
 require __DIR__ . '/includes/layout-start.php';

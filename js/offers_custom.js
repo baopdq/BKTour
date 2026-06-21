@@ -24,6 +24,7 @@ $(document).ready(function()
 	1. Vars and Inits
 
 	*/
+	// [Dòng 18 - 50]: Khởi tạo các biến toàn cục trên trang Ưu đãi (menu, header, searchActive) và đăng ký sự kiện scroll/resize để cập nhật Header, đồng thời gọi các hàm khởi tạo menu mobile, lọc danh sách Isotope, các tab tìm kiếm, hiển thị thêm bộ lọc và form tìm kiếm.
 
 	var menu = $('.menu');
 	var menuActive = false;
@@ -53,6 +54,7 @@ $(document).ready(function()
 	2. Set Header
 
 	*/
+	// [Dòng 57 - 85]: Kiểm tra vị trí cuộn trang để thêm/xóa class 'scrolled' cho header nhằm thay đổi màu sắc và chiều cao. Tự động đóng menu trên màn hình lớn nếu menu di động đang bật.
 
 	function setHeader()
 	{
@@ -89,6 +91,7 @@ $(document).ready(function()
 	3. Init Menu
 
 	*/
+	// [Dòng 93 - 138]: Đăng ký sự kiện click chuột cho Hamburger menu và nút đóng menu. Khi người dùng click, thêm hoặc xóa class 'active' cho menu mobile.
 
 	function initMenu()
 	{
@@ -142,6 +145,7 @@ $(document).ready(function()
 	4. Init Isotope Filtering
 
 	*/
+	// [Dòng 146 - 198]: Sử dụng thư viện Isotope để lọc và sắp xếp (sorting) danh sách các gói ưu đãi (.offers_item). Hỗ trợ sắp xếp theo giá tiền (price), tên ưu đãi (name), số sao đánh giá (stars). Cho phép click vào các nút lựa chọn để thay đổi kiểu hiển thị danh sách tương ứng.
 
     function initIsotopeFiltering()
     {
@@ -202,6 +206,7 @@ $(document).ready(function()
 	5. Init Search
 
 	*/
+	// [Dòng 206 - 221]: Hàm xử lý việc chuyển đổi giữa các tab tìm kiếm ở khu vực lọc. Khi click vào một tab thì kích hoạt tab đó và hiển thị bảng panel tìm kiếm tương ứng.
 
 	function initSearch()
 	{
@@ -225,6 +230,7 @@ $(document).ready(function()
 	6. Init More Options
 
 	*/
+	// [Dòng 229 - 255]: Hàm bật/tắt (toggle class 'active') danh sách các tùy chọn tìm kiếm mở rộng (more options list). Đo đạc chiều cao nội dung bằng scrollHeight để mở rộng mượt mà bằng thuộc tính max-height.
 
 	function initMoreOptions()
 	{
@@ -259,6 +265,7 @@ $(document).ready(function()
 	7. Init Search Form
 
 	*/
+	// [Dòng 263 - 300]: Khởi tạo thanh tìm kiếm nhanh. Cho phép bật mở form tìm kiếm khi nhấn nút và đăng ký sự kiện đóng form khi click ở bất cứ nơi nào ngoài ô input.
 
 	function initSearchForm()
 	{

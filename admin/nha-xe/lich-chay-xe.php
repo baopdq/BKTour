@@ -1,37 +1,42 @@
 <?php
 require_once __DIR__ . '/../../includes/config.php';
 
+// [Dòng 4 - 6]: Kiểm tra trạng thái đăng nhập và quyền Admin. Nếu không có quyền Admin, chuyển hướng sang trang đăng nhập.
 if (!isLoggedIn() || !isAdmin()) {
     redirect(SITE_URL . '/dang-nhap.php?redirect=' . rawurlencode('admin/nha-xe/lich-chay-xe.php'));
 }
 
+// [Dòng 8 - 9]: Kết nối CSDL và gọi hàm tự động chốt đặt chỗ đối với các lịch chạy xe đã tới hạn khởi hành.
 $conn = getConnection();
-lich_khai_hanh_apply_auto_chot($conn);
+departure_schedule_apply_auto_chot($conn);
 
+// [Dòng 11 - 18]: Xử lý chốt đặt chỗ thủ công của lịch chạy xe thông qua GET 'action=chot'.
 if (isset($_GET['action']) && $_GET['action'] === 'chot' && isset($_GET['sid'])) {
     $sid = (int) $_GET['sid'];
     if ($sid > 0) {
-        $conn->query("UPDATE lich_khai_hanh SET da_chot = 1, ngay_chot = NOW() WHERE id = $sid AND xe_id IS NOT NULL AND da_chot = 0");
+        $conn->query("UPDATE tbl_departure_schedule SET da_chot = 1, ngay_chot = NOW() WHERE id = $sid AND xe_id IS NOT NULL AND da_chot = 0");
     }
     header('Location: lich-chay-xe.php');
     exit();
 }
 
+// [Dòng 20 - 33]: Thực hiện truy vấn lấy danh sách tối đa 200 lịch trình xe đã gán (xe_id IS NOT NULL), kết hợp lấy thông tin xe, nhà xe và đếm tổng số lượng khách hàng thực tế đã đặt chỗ của lịch đó.
 $rows = $conn->query(
     "SELECT lk.id, lk.tour_id, lk.ngay_khai_hanh, lk.so_cho_con, lk.da_chot, lk.ngay_chot, lk.gio_xuat_phat,
         t.ten_tour,
         x.bien_so, nx.ten_nha_xe,
-        (SELECT COALESCE(SUM(b.so_nguoi_lon + b.so_tre_em), 0) FROM tblbooking b
+        (SELECT COALESCE(SUM(b.so_nguoi_lon + b.so_tre_em), 0) FROM tbl_booking b
             WHERE b.schedule_id = lk.id AND b.trang_thai_don <> 'cancelled') AS da_dat
-     FROM lich_khai_hanh lk
-     INNER JOIN tbtour t ON lk.tour_id = t.Tour_ID
-     LEFT JOIN xe x ON lk.xe_id = x.id
-     LEFT JOIN nha_xe nx ON x.nha_xe_id = nx.id
+     FROM tbl_departure_schedule lk
+     INNER JOIN tbl_tour t ON lk.tour_id = t.Tour_ID
+     LEFT JOIN tbl_vehicle x ON lk.xe_id = x.id
+     LEFT JOIN tbl_transport_provider nx ON x.nha_xe_id = nx.id
      WHERE lk.xe_id IS NOT NULL
      ORDER BY lk.ngay_khai_hanh DESC, lk.id DESC
      LIMIT 200"
 )->fetch_all(MYSQLI_ASSOC);
 
+// [Dòng 35 - 38]: Định nghĩa tiêu đề trang quản trị, menu điều hướng đang mở và nạp tệp layout bắt đầu layout-start.php.
 $pageTitle = 'Lịch chạy xe';
 $adminApp = 'transport';
 $adminNav = 'lich-chay';

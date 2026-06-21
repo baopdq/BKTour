@@ -1,9 +1,14 @@
-<?php require_once __DIR__ . '/includes/config.php';
+<?php
+// [Dòng 1 - 5]: Khởi tạo cấu hình hệ thống và hiển thị thanh tiêu đề (header) của trang web.
+require_once __DIR__ . '/includes/config.php';
 
 $pageTitle = 'Giới thiệu — Cẩm nang đặt tour';
 require __DIR__ . '/includes/header.php';
 ?>
 
+<?php
+// [Dòng 7 - 37]: Định nghĩa các lớp CSS nội bộ (internal styles) phục vụ cho giao diện trang Giới thiệu, bao gồm hiệu ứng hero, căn lề, bố cục lưới, danh sách hướng dẫn và các ghi chú quan trọng.
+?>
 <style>
     .about-hero { background: linear-gradient(135deg, var(--primary-dark) 0%, var(--primary) 100%); color: #fff; padding: 56px 20px 48px; text-align: center; margin-top: 0; }
     .about-hero h1 { font-size: 36px; margin-bottom: 12px; }
@@ -36,6 +41,9 @@ require __DIR__ . '/includes/header.php';
     #pham-vi, #cam-nang, #muc-3, #muc-4, #muc-5, #muc-6, #muc-8, #tom-tat { scroll-margin-top: 96px; }
 </style>
 
+<?php
+// [Dòng 39 - 44]: Hiển thị phần giới thiệu chung (Hero Banner) với tiêu đề chính và mô tả ngắn về miền sông nước Tây Nam Bộ.
+?>
 <div class="about-hero">
     <div class="container">
         <h1>Giới thiệu TayNamBo</h1>
@@ -44,10 +52,13 @@ require __DIR__ . '/includes/header.php';
 </div>
 
 <div class="container">
+<?php
+// [Dòng 46 - 59]: Giới thiệu lý do lựa chọn thương hiệu cùng các số liệu thống kê nổi bật như số năm hoạt động, lượt khách hàng và dịch vụ hỗ trợ 24/7.
+?>
     <div class="about-section">
         <h2>Vì sao chọn chúng tôi</h2>
         <p style="color: var(--text-muted); line-height: 1.8; max-width: 800px;">
-            Đội ngũ am hiểu địa phương, lịch trình linh hoạt cho nhóm nhỏ và gia đình, hỗ trợ đặt tour trực tuyến minh bạch.
+            Đội ngũ am hiểu địa phương, lịch trình linh hoạt cho nhóm nhỏ và gia dịch, hỗ trợ đặt tour trực tuyến minh bạch.
             Mỗi hành trình đều ưu tiên trải nghiệm văn hóa bản địa và an toàn trên tuyến.
         </p>
         <div class="about-grid">
@@ -57,7 +68,10 @@ require __DIR__ . '/includes/header.php';
         </div>
     </div>
 
-    <div class="about-section" id="pham-vi">
+    <?php
+// [Dòng 60 - 80]: Trình bày định hướng nghiệp vụ thực tế của công ty lữ hành, định nghĩa vai trò của Khách hàng, Đối tác và Nhân viên điều phối nội bộ.
+?>
+<div class="about-section" id="pham-vi">
         <h2>Phạm vi &amp; định hướng nghiệp vụ</h2>
         <p style="color: var(--text-muted); line-height: 1.8; max-width: 900px;">
             Chúng tôi thu hẹp phạm vi chuyên môn: <strong style="color: var(--text);">công ty lữ hành phục vụ khách du lịch Tây Nam Bộ</strong>, khảo sát nghiệp vụ thực tế trên tuyến và với đối tác địa phương.
@@ -79,7 +93,10 @@ require __DIR__ . '/includes/header.php';
         </div>
     </div>
 
-    <div class="about-section" id="cam-nang">
+    <?php
+// [Dòng 82 - 150]: Cung cấp cẩm nang và danh sách các lưu ý kiểm tra trước khi đặt tour, bao gồm kiểm tra chương trình, khách sạn, hướng dẫn viên, xe cộ, chính sách hủy và bảo hiểm.
+?>
+<div class="about-section" id="cam-nang">
         <h2>Cẩm nang trước khi đặt tour</h2>
         <p style="color: var(--text-muted); line-height: 1.8; max-width: 800px; margin-bottom: 8px;">
             Gợi ý kiểm tra nhanh giúp bạn đồng hành an tâm — phù hợp với tour nội địa và tour Tây Nam Bộ.
@@ -149,6 +166,9 @@ require __DIR__ . '/includes/header.php';
         </div>
     </div>
 
+<?php
+// [Dòng 152 - 159]: Cung cấp thông tin tóm tắt về chính sách, điều khoản dịch vụ và cam kết về tính chính xác của thông tin khách hàng cung cấp.
+?>
     <div class="about-section">
         <h2>Chính sách &amp; điều khoản</h2>
         <p style="color: var(--text-muted); line-height: 1.8;">
@@ -158,11 +178,17 @@ require __DIR__ . '/includes/header.php';
         </p>
     </div>
 
-    <div class="about-cta">
+    <?php
+// [Dòng 161 - 166]: Phần kêu gọi hành động (CTA) với các liên kết dẫn đến trang danh sách tour và các tour ưu đãi hiện hành.
+?>
+<div class="about-cta">
         <h2 style="margin-bottom: 16px;">Sẵn sàng khởi hành?</h2>
         <a href="<?= SITE_URL ?>/danh-sach-tour.php" class="btn-primary" style="display: inline-block; padding: 14px 28px;">Xem danh sách tour</a>
         <a href="<?= SITE_URL ?>/uu-dai.php" class="btn-outline" style="display: inline-block; padding: 14px 28px; margin-left: 12px;">Tour ưu đãi</a>
     </div>
 </div>
 
-<?php require __DIR__ . '/includes/footer.php'; ?>
+<?php
+// [Dòng 168 - 169]: Nhúng tệp footer.php chứa thông tin bản quyền, chân trang và kết thúc cấu trúc trang HTML.
+require __DIR__ . '/includes/footer.php';
+?>

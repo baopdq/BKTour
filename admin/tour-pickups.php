@@ -1,17 +1,20 @@
 <?php
 require_once __DIR__ . '/../includes/config.php';
 
+// [Dòng 4 - 6]: Kiểm tra trạng thái đăng nhập và quyền quản trị Admin.
 if (!isLoggedIn() || !isAdmin()) {
     redirect(SITE_URL . '/dang-nhap.php?redirect=admin/');
 }
 
+// [Dòng 8 - 12]: Khởi tạo kết nối CSDL và lấy ID của tour từ GET URL. Chuyển hướng nếu ID không hợp lệ.
 $conn = getConnection();
 $tour_id = (int) ($_GET['id'] ?? 0);
 if ($tour_id <= 0) {
     redirect(SITE_URL . '/admin/tours.php');
 }
 
-$tour = $conn->query("SELECT Tour_ID, ten_tour FROM tbtour WHERE Tour_ID = $tour_id")->fetch_assoc();
+// [Dòng 14 - 17]: Kiểm tra sự tồn tại của tour cần gán điểm tập trung trong cơ sở dữ liệu.
+$tour = $conn->query("SELECT Tour_ID, ten_tour FROM tbl_tour WHERE Tour_ID = $tour_id")->fetch_assoc();
 if (!$tour) {
     redirect(SITE_URL . '/admin/tours.php');
 }
@@ -19,11 +22,12 @@ if (!$tour) {
 $error = '';
 $success = '';
 
+// [Dòng 22 - 41]: Xử lý POST để xóa điểm tập trung (nếu có delete_id) hoặc thêm mới điểm tập trung mới (nếu có ten_diem).
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (isset($_POST['delete_id'])) {
         $did = (int) $_POST['delete_id'];
         if ($did > 0) {
-            $conn->query("DELETE FROM tour_diem_tap_trung WHERE id = $did AND tour_id = $tour_id");
+            $conn->query("DELETE FROM tbl_tour_pickup_point WHERE id = $did AND tour_id = $tour_id");
             $success = 'Đã xóa điểm tập trung.';
         }
     } elseif (isset($_POST['ten_diem'])) {
@@ -34,14 +38,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         } else {
             $te = $conn->real_escape_string($ten);
             $de = $conn->real_escape_string($dc);
-            $conn->query("INSERT INTO tour_diem_tap_trung (tour_id, ten_diem, dia_chi, sort_order) VALUES ($tour_id, '$te', '$de', 0)");
+            $conn->query("INSERT INTO tbl_tour_pickup_point (tour_id, ten_diem, dia_chi, sort_order) VALUES ($tour_id, '$te', '$de', 0)");
             $success = 'Đã thêm điểm tập trung.';
         }
     }
 }
 
-$rows = $conn->query("SELECT * FROM tour_diem_tap_trung WHERE tour_id = $tour_id ORDER BY sort_order, id")->fetch_all(MYSQLI_ASSOC);
+// [Dòng 43]: Truy vấn danh sách toàn bộ các điểm tập trung khách chọn của tour hiện tại.
+$rows = $conn->query("SELECT * FROM tbl_tour_pickup_point WHERE tour_id = $tour_id ORDER BY sort_order, id")->fetch_all(MYSQLI_ASSOC);
 
+// [Dòng 45 - 47]: Cấu hình tiêu đề trang, menu quản trị đang chọn và nạp tệp layout bắt đầu.
 $pageTitle = 'Điểm tập trung — ' . ($tour['ten_tour'] ?? '');
 $adminNav = 'tours';
 require __DIR__ . '/includes/layout-start.php';

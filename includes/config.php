@@ -2,6 +2,7 @@
 // =============================================
 // CẤU HÌNH HỆ THỐNG - Website Du Lịch Tây Nam Bộ
 // =============================================
+// [Dòng 5 - 15]: Cấu hình Header và Encoding UTF-8 cho toàn hệ thống.
 if (PHP_SAPI !== 'cli' && !headers_sent() && !defined('NO_HTML_CONTENT_TYPE')) {
     header('Content-Type: text/html; charset=UTF-8');
 }
@@ -13,6 +14,7 @@ if (function_exists('mb_http_output')) {
     mb_http_output('UTF-8');
 }
 
+// [Dòng 16 - 24]: Định nghĩa các hằng số cấu hình cơ sở dữ liệu và thư mục tải lên hình ảnh.
 define('DB_HOST', 'localhost');
 define('DB_USER', 'root');
 define('DB_PASS', '');
@@ -22,7 +24,7 @@ define('SITE_URL', 'http://localhost/DuLichTayNamBo');
 define('UPLOAD_DIR', __DIR__ . '/../images/tours/');
 define('UPLOAD_TOUR_RELATIVE_DIR', 'images/tours/');
 
-/** Định danh file public (đồng bộ slug tiếng Việt) — dùng cho redirect/link PHP */
+// [Dòng 26 - 33]: Định nghĩa các hằng số liên kết tĩnh dùng cho điều hướng trên trang công cộng.
 define('PUBLIC_DANH_SACH_TOUR', '/danh-sach-tour.php');
 define('PUBLIC_CHI_TIET_TOUR', '/chi-tiet-tour.php');
 define('PUBLIC_HO_SO', '/ho-so.php');
@@ -31,7 +33,7 @@ define('PUBLIC_XU_LY_DAT', '/xu-ly-dat-tour.php');
 define('PUBLIC_XAC_NHAN_DAT', '/xac-nhan-dat-tour.php');
 define('PUBLIC_CHI_TIET_DON_DAT', '/chi-tiet-don-dat.php');
 
-// Kết nối CSDL (UTF-8 đầy đủ — tránh chữ Việt lỗi trên một số bản XAMPP/MySQL)
+// [Dòng 35 - 57]: Hàm getConnection khởi tạo kết nối MySQLi, thiết lập UTF-8mb4 và tự động kiểm tra/khởi tạo các cấu trúc bảng schema phụ.
 function getConnection() {
     $conn = mysqli_init();
     if ($conn === false) {
@@ -56,12 +58,12 @@ function getConnection() {
     return $conn;
 }
 
-// Khởi động session
+// [Dòng 60 - 62]: Khởi động cơ chế Session của PHP nếu chưa được khởi chạy.
 if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
 
-// Hàm tiện ích
+// [Dòng 65 - 71]: Định nghĩa hàm chuyển hướng trang (redirect) dựa trên địa chỉ URL truyền vào.
 function redirect($url) {
     if (!preg_match('#^https?://#i', $url)) {
         $url = SITE_URL . '/' . ltrim($url, '/');
@@ -70,20 +72,23 @@ function redirect($url) {
     exit();
 }
 
+// [Dòng 73 - 75]: Hàm kiểm tra trạng thái đăng nhập của người dùng.
 function isLoggedIn() {
     return isset($_SESSION['user_id']);
 }
 
+// [Dòng 77 - 79]: Hàm kiểm tra xem tài khoản đang đăng nhập có quyền admin hay không.
 function isAdmin() {
     return isset($_SESSION['role']) && $_SESSION['role'] === 'admin';
 }
 
-/** Vai trò hợp lệ trong DB / session */
+// [Dòng 81 - 85]: Khai báo danh sách các vai trò hợp lệ trong hệ thống.
 function valid_user_roles(): array
 {
     return ['admin', 'customer', 'nha_xe', 'doi_tac', 'dieu_phoi'];
 }
 
+// [Dòng 87 - 94]: Hàm current_user_role trả về vai trò hiện tại của người dùng đang đăng nhập hoặc mặc định.
 function current_user_role(): string
 {
     if (!isLoggedIn()) {
@@ -93,35 +98,37 @@ function current_user_role(): string
     return in_array($r, valid_user_roles(), true) ? $r : 'customer';
 }
 
+// [Dòng 96 - 99]: Lấy ID của nhà xe liên kết với tài khoản đang đăng nhập.
 function linked_nha_xe_id(): int
 {
     return (int) ($_SESSION['linked_nha_xe_id'] ?? 0);
 }
 
-/** ID bản ghi doi_tac_diem_den gắn với tài khoản đối tác */
+// [Dòng 101 - 105]: Lấy ID của đối tác điểm đến liên kết với tài khoản đang đăng nhập.
 function linked_doi_tac_diem_id(): int
 {
     return (int) ($_SESSION['linked_doi_tac_id'] ?? 0);
 }
 
+// [Dòng 107 - 110]: Kiểm tra xem người dùng hiện tại có phải khách hàng (customer) hay không.
 function is_customer_portal_user(): bool
 {
     return isLoggedIn() && current_user_role() === 'customer';
 }
 
+// [Dòng 112 - 115]: Kiểm tra xem người dùng hiện tại có phải đại diện nhà xe (nha_xe) hay không.
 function is_nha_xe_portal_user(): bool
 {
     return isLoggedIn() && current_user_role() === 'nha_xe';
 }
 
+// [Dòng 117 - 120]: Kiểm tra xem người dùng hiện tại có phải đối tác điểm đến (doi_tac) hay không.
 function is_doi_tac_portal_user(): bool
 {
     return isLoggedIn() && current_user_role() === 'doi_tac';
 }
 
-/**
- * Trang chủ “khu quản lý” theo vai trò (sau đăng nhập hoặc khi không khớp portal).
- */
+// [Dòng 122 - 146]: Hàm redirect_to_role_home điều hướng người dùng tới trang quản trị hoặc trang chủ tương ứng với vai trò của họ.
 function redirect_to_role_home(): void
 {
     if (!isLoggedIn()) {
@@ -141,13 +148,11 @@ function redirect_to_role_home(): void
             redirect('portal/dieu-phoi/');
             return;
         default:
-            redirect('portal/khach/');
+            redirect('index.php');
     }
 }
 
-/**
- * URL tuyệt đối tới bảng điều khiển theo vai trò (menu website).
- */
+// [Dòng 148 - 172]: Hàm account_dashboard_href trả về đường dẫn URL tuyệt đối đến trang quản lý dựa theo vai trò của người dùng.
 function account_dashboard_href(): ?string
 {
     if (!isLoggedIn()) {
@@ -166,11 +171,12 @@ function account_dashboard_href(): ?string
         return SITE_URL . '/portal/dieu-phoi/';
     }
     if (is_customer_portal_user()) {
-        return SITE_URL . '/portal/khach/';
+        return null;
     }
     return null;
 }
 
+// [Dòng 174 - 192]: Hàm account_dashboard_label trả về nhãn hiển thị tương ứng với trang quản lý (dashboard) của mỗi vai trò.
 function account_dashboard_label(): string
 {
     if (isAdmin()) {
@@ -183,14 +189,15 @@ function account_dashboard_label(): string
         return 'Khu đối tác';
     }
     if (isLoggedIn() && current_user_role() === 'dieu_phoi') {
-        return 'Điều phối';
+        return 'Nhân viên';
     }
     if (is_customer_portal_user()) {
-        return 'Tổng quan tài khoản';
+        return 'Khu khách hàng';
     }
     return 'Tài khoản';
 }
 
+// [Dòng 194 - 200]: Hàm sanitize làm sạch dữ liệu chuỗi để ngăn chặn các lỗi bảo mật XSS.
 function sanitize($data) {
     if ($data === null) {
         return '';
@@ -199,17 +206,19 @@ function sanitize($data) {
     return htmlspecialchars(strip_tags($s), ENT_QUOTES | ENT_SUBSTITUTE | ENT_HTML5, 'UTF-8');
 }
 
+// [Dòng 202 - 204]: Hàm formatPrice định dạng số tiền tệ sang dạng chuỗi có ký hiệu VNĐ.
 function formatPrice($price) {
     return number_format($price, 0, ',', '.') . ' VNĐ';
 }
 
+// [Dòng 206 - 225]: Hàm ensureTourImagesTable đảm bảo bảng chứa danh sách ảnh thư viện của tour (tbl_tour_images) luôn tồn tại.
 function ensureTourImagesTable(mysqli $conn): bool {
     static $ready = false;
     if ($ready) {
         return true;
     }
 
-    $sql = "CREATE TABLE IF NOT EXISTS tbtour_images (
+    $sql = "CREATE TABLE IF NOT EXISTS tbl_tour_images (
                 id INT(11) NOT NULL AUTO_INCREMENT,
                 tour_id INT(11) NOT NULL,
                 image_path VARCHAR(500) NOT NULL,
@@ -217,13 +226,14 @@ function ensureTourImagesTable(mysqli $conn): bool {
                 created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
                 PRIMARY KEY (id),
                 KEY idx_tour_images_tour (tour_id),
-                CONSTRAINT fk_tour_images_tour FOREIGN KEY (tour_id) REFERENCES tbtour(Tour_ID) ON DELETE CASCADE
+                CONSTRAINT fk_tour_images_tour FOREIGN KEY (tour_id) REFERENCES tbl_tour(Tour_ID) ON DELETE CASCADE
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4";
 
     $ready = $conn->query($sql) === true;
     return $ready;
 }
 
+// [Dòng 227 - 241]: Hàm getTourGallery truy vấn danh sách tất cả các ảnh trong thư viện của một tour.
 function getTourGallery(mysqli $conn, int $tourId): array {
     if ($tourId <= 0 || !ensureTourImagesTable($conn)) {
         return [];
@@ -231,7 +241,7 @@ function getTourGallery(mysqli $conn, int $tourId): array {
 
     $tourId = (int) $tourId;
     $gallery = [];
-    $result = $conn->query("SELECT id, image_path, sort_order FROM tbtour_images WHERE tour_id = $tourId ORDER BY sort_order ASC, id ASC");
+    $result = $conn->query("SELECT id, image_path, sort_order FROM tbl_tour_images WHERE tour_id = $tourId ORDER BY sort_order ASC, id ASC");
     if ($result) {
         while ($row = $result->fetch_assoc()) {
             $gallery[] = $row;
@@ -240,6 +250,7 @@ function getTourGallery(mysqli $conn, int $tourId): array {
     return $gallery;
 }
 
+// [Dòng 243 - 251]: Hàm getTourDisplayImage trả về đường dẫn hình ảnh đại diện hiển thị cho một tour.
 function getTourDisplayImage(array $tour): string {
     if (!empty($tour['gallery_cover'])) {
         return (string) $tour['gallery_cover'];
@@ -250,6 +261,7 @@ function getTourDisplayImage(array $tour): string {
     return 'images/placeholder.jpg';
 }
 
+// [Dòng 253 - 308]: Hàm saveTourGalleryUploads xử lý tải lên và lưu trữ các tệp tin ảnh trong thư viện hình ảnh của tour vào thư mục hệ thống.
 function saveTourGalleryUploads(mysqli $conn, int $tourId, array $files): array {
     $result = ['saved' => 0, 'errors' => []];
     if ($tourId <= 0 || empty($files) || !isset($files['name']) || !is_array($files['name'])) {
@@ -300,13 +312,14 @@ function saveTourGalleryUploads(mysqli $conn, int $tourId, array $files): array 
         $relativePath = UPLOAD_TOUR_RELATIVE_DIR . $newName;
         $escapedPath = $conn->real_escape_string($relativePath);
         $tourIdSql = (int) $tourId;
-        $conn->query("INSERT INTO tbtour_images (tour_id, image_path, sort_order) VALUES ($tourIdSql, '$escapedPath', 9999)");
+        $conn->query("INSERT INTO tbl_tour_images (tour_id, image_path, sort_order) VALUES ($tourIdSql, '$escapedPath', 9999)");
         $result['saved']++;
     }
 
     return $result;
 }
 
+// [Dòng 310 - 335]: Hàm deleteTourGalleryImage thực hiện xóa thông tin ảnh khỏi cơ sở dữ liệu và đồng thời xóa tập tin ảnh tương ứng khỏi máy chủ.
 function deleteTourGalleryImage(mysqli $conn, int $tourId, int $imageId): bool {
     if ($tourId <= 0 || $imageId <= 0 || !ensureTourImagesTable($conn)) {
         return false;
@@ -314,12 +327,12 @@ function deleteTourGalleryImage(mysqli $conn, int $tourId, int $imageId): bool {
 
     $tourId = (int) $tourId;
     $imageId = (int) $imageId;
-    $row = $conn->query("SELECT image_path FROM tbtour_images WHERE id = $imageId AND tour_id = $tourId")->fetch_assoc();
+    $row = $conn->query("SELECT image_path FROM tbl_tour_images WHERE id = $imageId AND tour_id = $tourId")->fetch_assoc();
     if (!$row) {
         return false;
     }
 
-    $deleted = $conn->query("DELETE FROM tbtour_images WHERE id = $imageId AND tour_id = $tourId");
+    $deleted = $conn->query("DELETE FROM tbl_tour_images WHERE id = $imageId AND tour_id = $tourId");
     if (!$deleted) {
         return false;
     }
@@ -334,4 +347,5 @@ function deleteTourGalleryImage(mysqli $conn, int $tourId, int $imageId): bool {
     return true;
 }
 
+// [Dòng 337 - 338]: Yêu cầu nạp tập tin captcha.php chứa logic sinh mã bảo mật.
 require_once __DIR__ . '/captcha.php';

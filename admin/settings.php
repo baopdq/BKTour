@@ -1,12 +1,15 @@
 <?php require_once __DIR__ . '/../includes/config.php';
 
+// [Dòng 3 - 5]: Kiểm tra trạng thái đăng nhập và quyền Admin của người dùng. Nếu không hợp lệ, chuyển hướng đến trang đăng nhập.
 if (!isLoggedIn() || !isAdmin()) {
     redirect(SITE_URL . '/dang-nhap.php?redirect=admin/');
 }
 
+// [Dòng 7 - 8]: Kết nối CSDL và đọc thông tin phiên bản MySQL đang chạy.
 $conn = getConnection();
 $mysql_version = $conn->server_info;
 
+// [Dòng 10 - 24]: Xử lý POST lưu cấu hình tỷ lệ đặt cọc tối thiểu/tối đa vào bảng tbl_site_business_settings.
 $deposit_msg = '';
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_deposit'])) {
     $min = max(0, min(100, (float) ($_POST['deposit_pct_min'] ?? 50)));
@@ -18,14 +21,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_deposit'])) {
     }
     $ms = $conn->real_escape_string((string) $min);
     $xs = $conn->real_escape_string((string) $max);
-    $conn->query("INSERT INTO site_business_settings (k, v) VALUES ('deposit_pct_min', '$ms') ON DUPLICATE KEY UPDATE v = VALUES(v)");
-    $conn->query("INSERT INTO site_business_settings (k, v) VALUES ('deposit_pct_max', '$xs') ON DUPLICATE KEY UPDATE v = VALUES(v)");
+    $conn->query("INSERT INTO tbl_site_business_settings (k, v) VALUES ('deposit_pct_min', '$ms') ON DUPLICATE KEY UPDATE v = VALUES(v)");
+    $conn->query("INSERT INTO tbl_site_business_settings (k, v) VALUES ('deposit_pct_max', '$xs') ON DUPLICATE KEY UPDATE v = VALUES(v)");
     $deposit_msg = 'Đã lưu giới hạn % đặt cọc.';
 }
 
+// [Dòng 26 - 27]: Lấy cấu hình tỷ lệ đặt cọc tối thiểu/tối đa hiện tại từ cơ sở dữ liệu.
 $deposit_min = tour_business_get_setting($conn, 'deposit_pct_min', '50');
 $deposit_max = tour_business_get_setting($conn, 'deposit_pct_max', '75');
 
+// [Dòng 29 - 31]: Cấu hình tiêu đề trang, menu quản trị hiện tại và nạp tệp layout bắt đầu layout-start.php.
 $pageTitle = 'Cài đặt - Admin';
 $adminNav = 'settings';
 require __DIR__ . '/includes/layout-start.php';

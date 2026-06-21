@@ -1,82 +1,81 @@
 <?php
+// [Dòng 2 - 3]: Nạp các tệp cấu hình hệ thống và thư viện các hàm bảng điều khiển cổng thông tin
 require_once __DIR__ . '/../../includes/config.php';
+require_once __DIR__ . '/../../includes/portal_dashboard.php';
 
-$pageTitle = 'Lịch & đơn điều phối';
+// [Dòng 5 - 7]: Kiểm tra quyền đăng nhập và vai trò người dùng, yêu cầu vai trò điều phối (dieu_phoi)
+if (!isLoggedIn() || current_user_role() !== 'dieu_phoi') {
+    redirect_to_role_home();
+}
+
+// [Dòng 9 - 13]: Lấy kết nối CSDL, áp dụng tự động chốt lịch khởi hành, và truy vấn thống kê vận hành, doanh thu, lịch chạy sắp tới
+$conn = getConnection();
+departure_schedule_apply_auto_chot($conn);
+$stats = portal_stats_staff($conn);
+$revenue = portal_revenue_staff($conn);
+$lichConfirmed = portal_schedules_confirmed_upcoming($conn, null, 15);
+
+// [Dòng 15 - 18]: Thiết lập các biến cấu hình giao diện cổng thông tin điều phối và nạp phần mở đầu layout
+$pageTitle = 'Khu nhân viên vận hành';
 $portalKind = 'dieu_phoi';
 $portalNav = 'home';
 require __DIR__ . '/../../includes/portal-layout-start.php';
-
-$conn = getConnection();
-lich_khai_hanh_apply_auto_chot($conn);
-
-$rows = $conn->query(
-    "SELECT lk.id, lk.tour_id, lk.ngay_khai_hanh, lk.so_cho_con, lk.gio_xuat_phat, lk.diem_don_chinh,
-        t.ten_tour,
-        (SELECT COALESCE(SUM(b.so_nguoi_lon + b.so_tre_em), 0) FROM tblbooking b
-            WHERE b.schedule_id = lk.id AND b.trang_thai_don <> 'cancelled') AS da_dat
-     FROM lich_khai_hanh lk
-     INNER JOIN tbtour t ON lk.tour_id = t.Tour_ID
-     WHERE lk.ngay_khai_hanh >= CURDATE() AND COALESCE(lk.da_chot, 0) = 0
-     ORDER BY lk.ngay_khai_hanh ASC, lk.id ASC
-     LIMIT 150"
-)->fetch_all(MYSQLI_ASSOC);
-
-$recent = $conn->query(
-    "SELECT b.B_ID, b.ma_don, b.trang_thai_don, b.trang_thai_tt, b.tong_tien, b.created_at, t.ten_tour, c.Cu_Name
-     FROM tblbooking b
-     JOIN tbtour t ON b.Tour_ID = t.Tour_ID
-     JOIN tblcustomer c ON b.Cu_ID = c.Cu_ID
-     ORDER BY b.created_at DESC LIMIT 20"
-)->fetch_all(MYSQLI_ASSOC);
 ?>
 
+<?php // [Dòng 21 - 72]: Hiển thị giao diện tổng quan bao gồm thẻ thống kê, biểu đồ doanh thu, danh mục lối tắt quản lý và bảng lịch chạy xe ?>
 <div class="admin-container" style="max-width:1100px;margin:0 auto;">
-    <h1 style="margin-bottom:8px;">Lịch sắp chạy</h1>
-    <p style="color:var(--text-muted);margin-bottom:20px;">Theo dõi chỗ trống và số khách đã đặt (tất cả tour).</p>
-    <div style="overflow-x:auto;background:var(--white);border:1px solid var(--border);border-radius:var(--radius);">
-        <table style="width:100%;border-collapse:collapse;font-size:14px;">
-            <tr style="background:var(--bg);text-align:left;">
-                <th style="padding:10px;">Ngày</th>
-                <th style="padding:10px;">Tour</th>
-                <th style="padding:10px;">Chỗ trống</th>
-                <th style="padding:10px;">Đã đặt</th>
-                <th style="padding:10px;">Giờ / đón</th>
-            </tr>
-            <?php foreach ($rows as $r): ?>
-                <tr style="border-bottom:1px solid var(--border);">
-                    <td style="padding:10px;"><?= date('d/m/Y', strtotime($r['ngay_khai_hanh'])) ?></td>
-                    <td style="padding:10px;"><a href="<?= SITE_URL ?>/admin/tour-schedules.php?id=<?= (int) $r['tour_id'] ?>" style="color:var(--primary);"><?= sanitize($r['ten_tour']) ?></a></td>
-                    <td style="padding:10px;"><?= (int) $r['so_cho_con'] ?></td>
-                    <td style="padding:10px;"><?= (int) $r['da_dat'] ?></td>
-                    <td style="padding:10px;"><small><?= sanitize($r['gio_xuat_phat'] ?? '') ?><?php if (!empty($r['diem_don_chinh'])): ?><br><?= nl2br(sanitize($r['diem_don_chinh'])) ?><?php endif; ?></small></td>
-                </tr>
-            <?php endforeach; ?>
-        </table>
+    <h1 style="margin-bottom:8px;">Tổng quan vận hành</h1>
+    <p class="portal-page-intro">Theo dõi doanh thu, đơn xác nhận và lịch chạy xe sắp tới — dành cho nhân viên điều phối.</p>
+
+    <div class="portal-stat-grid">
+        <div class="portal-stat-box">
+            <div class="label">Đơn chờ xác nhận</div>
+            <div class="value"><?= $stats['pending_orders'] ?></div>
+        </div>
+        <div class="portal-stat-box">
+            <div class="label">Doanh thu đơn XN</div>
+            <div class="value" style="font-size:17px;"><?= formatPrice($revenue['tong_don_xac_nhan']) ?></div>
+        </div>
+        <div class="portal-stat-box">
+            <div class="label">Đơn đã xác nhận</div>
+            <div class="value"><?= $revenue['don_xac_nhan'] ?></div>
+        </div>
+        <div class="portal-stat-box">
+            <div class="label">Đã phân chia (HT)</div>
+            <div class="value" style="font-size:17px;"><?= formatPrice($revenue['da_phan_chia']) ?></div>
+        </div>
     </div>
 
-    <h2 style="margin:32px 0 12px;font-size:18px;">Đơn gần đây</h2>
-    <div style="overflow-x:auto;background:var(--white);border:1px solid var(--border);border-radius:var(--radius);">
-        <table style="width:100%;border-collapse:collapse;font-size:14px;">
-            <tr style="background:var(--bg);">
-                <th style="padding:10px;text-align:left;">Mã</th>
-                <th style="padding:10px;text-align:left;">Khách</th>
-                <th style="padding:10px;text-align:left;">Tour</th>
-                <th style="padding:10px;">TT đơn</th>
-                <th style="padding:10px;">TT TT</th>
-                <th style="padding:10px;text-align:right;">Tiền</th>
-            </tr>
-            <?php foreach ($recent as $b): ?>
-                <tr style="border-bottom:1px solid var(--border);">
-                    <td style="padding:10px;"><a href="<?= SITE_URL ?>/admin/booking-detail.php?id=<?= (int) $b['B_ID'] ?>"><?= sanitize($b['ma_don']) ?></a></td>
-                    <td style="padding:10px;"><?= sanitize($b['Cu_Name']) ?></td>
-                    <td style="padding:10px;"><?= sanitize($b['ten_tour']) ?></td>
-                    <td style="padding:10px;"><?= sanitize($b['trang_thai_don']) ?></td>
-                    <td style="padding:10px;"><?= sanitize($b['trang_thai_tt']) ?></td>
-                    <td style="padding:10px;text-align:right;"><?= formatPrice($b['tong_tien']) ?></td>
-                </tr>
-            <?php endforeach; ?>
-        </table>
+    <div class="portal-revenue-panel">
+        <h2><i class="fas fa-chart-line"></i> Doanh thu hệ thống</h2>
+        <p class="hint">
+            <strong>Doanh thu đơn xác nhận:</strong> tổng giá trị <?= (int) $revenue['don_xac_nhan'] ?> đơn đang ở trạng thái «confirmed».
+            <strong>Đã phân chia:</strong> tổng các khoản chia (web, HDV, nhà xe, đối tác) từ <?= (int) $revenue['don_hoan_thanh'] ?> đơn hoàn thành — <?= formatPrice($revenue['tong_don_hoan_thanh']) ?> giá trị đơn.
+        </p>
     </div>
+
+    <div class="portal-cards" style="margin-bottom:32px;">
+        <a class="portal-card" href="<?= SITE_URL ?>/portal/dieu-phoi/don-hang.php">
+            <div class="icon"><i class="fas fa-suitcase"></i></div>
+            <h3>Quản lý đơn</h3>
+            <p>Lọc và mở chi tiết đơn đặt tour theo trạng thái.</p>
+        </a>
+        <a class="portal-card" href="<?= SITE_URL ?>/portal/dieu-phoi/doi-soat-doi-tac.php">
+            <div class="icon"><i class="fas fa-balance-scale"></i></div>
+            <h3>Đối soát đối tác</h3>
+            <p>Theo dõi thu chi và trạng thái đối soát theo tháng.</p>
+        </a>
+        <a class="portal-card" href="<?= SITE_URL ?>/portal/dieu-phoi/don-hang.php?status=confirmed">
+            <div class="icon"><i class="fas fa-check-circle"></i></div>
+            <h3>Đơn đã xác nhận</h3>
+            <p>Xem <?= (int) $revenue['don_xac_nhan'] ?> đơn confirmed và lịch đi kèm.</p>
+        </a>
+    </div>
+
+    <h2 class="portal-section-title">Lịch chạy sắp tới (có đơn đã xác nhận)</h2>
+    <?php portal_render_confirmed_schedules_table($conn, $lichConfirmed, false); ?>
 </div>
 
-<?php require __DIR__ . '/../../includes/portal-layout-end.php';
+<?php 
+// [Dòng 74 - 74]: Nạp phần kết thúc giao diện trang quản trị cổng thông tin
+require __DIR__ . '/../../includes/portal-layout-end.php'; ?>

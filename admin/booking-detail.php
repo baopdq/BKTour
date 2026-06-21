@@ -1,9 +1,11 @@
 <?php require_once __DIR__ . '/../includes/config.php';
 
+// [Dòng 3 - 5]: Kiểm tra trạng thái đăng nhập và quyền truy cập Admin của người dùng. Nếu chưa đăng nhập hoặc không phải Admin, chuyển hướng sang trang đăng nhập.
 if (!isLoggedIn() || !isAdmin()) {
     redirect(SITE_URL . '/dang-nhap.php?redirect=admin/');
 }
 
+// [Dòng 8 - 12]: Khởi tạo kết nối CSDL và lấy/kiểm tra ID của đơn đặt hàng (booking) từ tham số URL. Nếu ID không hợp lệ, chuyển hướng sang trang danh sách đơn đặt.
 $conn = getConnection();
 $booking_id = (int) ($_GET['id'] ?? 0);
 
@@ -11,6 +13,7 @@ if ($booking_id <= 0) {
     redirect(SITE_URL . '/admin/bookings.php');
 }
 
+// [Dòng 14 - 37]: Xử lý cập nhật thông tin đơn đặt (trạng thái đơn, trạng thái thanh toán, ghi chú nội bộ) khi submit form POST. Chạy hàm sinh chia sẻ doanh thu nếu hoàn thành đơn hàng.
 $allowed_don = ['pending', 'confirmed', 'cancelled', 'completed'];
 $allowed_tt = ['chua_thanh_toan', 'da_coc', 'da_thanh_toan'];
 
@@ -27,8 +30,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['update_booking'])) {
     $st_e = $conn->real_escape_string($st);
     $tt_e = $conn->real_escape_string($tt);
     $cs_e = $conn->real_escape_string($cs);
-    $prev = $conn->query("SELECT trang_thai_don FROM tblbooking WHERE B_ID = $booking_id")->fetch_assoc();
-    $conn->query("UPDATE tblbooking SET trang_thai_don = '$st_e', trang_thai_tt = '$tt_e', cs_ghi_chu = '$cs_e' WHERE B_ID = $booking_id");
+    $prev = $conn->query("SELECT trang_thai_don FROM tbl_booking WHERE B_ID = $booking_id")->fetch_assoc();
+    $conn->query("UPDATE tbl_booking SET trang_thai_don = '$st_e', trang_thai_tt = '$tt_e', cs_ghi_chu = '$cs_e' WHERE B_ID = $booking_id");
     if ($st === 'completed' && ($prev['trang_thai_don'] ?? '') !== 'completed') {
         booking_generate_revenue_split($conn, $booking_id);
     }
@@ -36,21 +39,22 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['update_booking'])) {
     exit();
 }
 
+// [Dòng 39 - 60]: Truy vấn thông tin chi tiết đơn hàng, liên kết thông tin khách hàng, tour, lịch trình xuất phát, xe chạy và đối tác điểm đến.
 $booking = $conn->query(
     "SELECT dt.*, t.ten_tour, t.Tour_Image, d.Dest_Name, c.Cu_Name, c.Cu_Email, c.Cu_Phone,
     lk.ngay_khai_hanh, lk.diem_don_chinh, lk.gio_xuat_phat,
     x.bien_so, x.so_ghe AS xe_so_ghe, nx.ten_nha_xe,
     dtd.ten_don_vi AS doi_tac_ten, dtd.nguoi_lien_he AS doi_tac_lh, dtd.dien_thoai AS doi_tac_phone,
     tdt.ten_diem AS diem_tap_ten, tdt.dia_chi AS diem_tap_dia_chi
-    FROM tblbooking dt
-    JOIN tbtour t ON dt.Tour_ID = t.Tour_ID
-    LEFT JOIN tbldestination d ON t.Dest_ID = d.Dest_ID
-    JOIN tblcustomer c ON dt.Cu_ID = c.Cu_ID
-    LEFT JOIN lich_khai_hanh lk ON dt.schedule_id = lk.id
-    LEFT JOIN xe x ON lk.xe_id = x.id
-    LEFT JOIN nha_xe nx ON x.nha_xe_id = nx.id
-    LEFT JOIN doi_tac_diem_den dtd ON lk.doi_tac_diem_id = dtd.id
-    LEFT JOIN tour_diem_tap_trung tdt ON dt.diem_tap_trung_id = tdt.id
+    FROM tbl_booking dt
+    JOIN tbl_tour t ON dt.Tour_ID = t.Tour_ID
+    LEFT JOIN tbl_destination d ON t.Dest_ID = d.Dest_ID
+    JOIN tbl_customer c ON dt.Cu_ID = c.Cu_ID
+    LEFT JOIN tbl_departure_schedule lk ON dt.schedule_id = lk.id
+    LEFT JOIN tbl_vehicle x ON lk.xe_id = x.id
+    LEFT JOIN tbl_transport_provider nx ON x.nha_xe_id = nx.id
+    LEFT JOIN tbl_destination_partner dtd ON lk.doi_tac_diem_id = dtd.id
+    LEFT JOIN tbl_tour_pickup_point tdt ON dt.diem_tap_trung_id = tdt.id
     WHERE dt.B_ID = $booking_id"
 )->fetch_assoc();
 
@@ -58,12 +62,14 @@ if (!$booking) {
     redirect(SITE_URL . '/admin/bookings.php');
 }
 
+// [Dòng 62 - 66]: Lấy dữ liệu chia sẻ doanh thu dự kiến và nhãn danh sách xe của lịch trình tương ứng.
 $splits = $conn->query(
-    "SELECT part_key, so_tien FROM booking_revenue_split WHERE booking_id = $booking_id ORDER BY part_key"
+    "SELECT part_key, so_tien FROM tbl_booking_revenue_split WHERE booking_id = $booking_id ORDER BY part_key"
 )->fetch_all(MYSQLI_ASSOC);
 
 $multi_xe = $booking['schedule_id'] ? schedule_xe_list_label($conn, (int) $booking['schedule_id']) : '';
 
+// [Dòng 68 - 78]: Định nghĩa hàm hỗ trợ sinh cấu trúc HTML dạng thẻ (badge) hiển thị trạng thái của đơn đặt hàng.
 function admin_booking_status_badge(string $status): string
 {
     $badges = [
@@ -76,6 +82,7 @@ function admin_booking_status_badge(string $status): string
     return "<span style='background: {$badge['bg']}; color: {$badge['color']}; padding: 6px 12px; border-radius: 20px; font-weight: 600;'>{$badge['text']}</span>";
 }
 
+// [Dòng 80 - 82]: Cấu hình tiêu đề trang quản trị, thẻ định dạng menu hiện tại và gọi file layout-start.php để khởi tạo giao diện.
 $pageTitle = 'Chi tiết đơn đặt - Admin';
 $adminNav = 'bookings';
 require __DIR__ . '/includes/layout-start.php';

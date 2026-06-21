@@ -1,23 +1,27 @@
 <?php
 require_once __DIR__ . '/../../includes/config.php';
 
+// [Dòng 4 - 6]: Kiểm tra trạng thái đăng nhập và quyền truy cập Admin của người dùng.
 if (!isLoggedIn() || !isAdmin()) {
     redirect(SITE_URL . '/dang-nhap.php?redirect=' . rawurlencode('admin/nha-xe/cong-ty.php'));
 }
 
+// [Dòng 8 - 10]: Kết nối CSDL và khởi tạo các biến thông báo lỗi, thành công.
 $conn = getConnection();
 $error = '';
 $success = '';
 
+// [Dòng 12 - 19]: Xử lý yêu cầu ẩn (xóa mềm) nhà xe bằng cách chuyển trạng thái sang 'inactive' qua GET 'action=delete'.
 if (isset($_GET['action']) && $_GET['action'] === 'delete' && isset($_GET['id'])) {
     $id = (int) $_GET['id'];
     if ($id > 0) {
-        $conn->query("UPDATE nha_xe SET trang_thai = 'inactive' WHERE id = $id");
+        $conn->query("UPDATE tbl_transport_provider SET trang_thai = 'inactive' WHERE id = $id");
     }
     header('Location: cong-ty.php');
     exit();
 }
 
+// [Dòng 21 - 43]: Xử lý POST để thêm mới nhà xe đối tác hoặc lưu cập nhật thông tin nhà xe hiện có.
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $ten = trim((string) ($_POST['ten_nha_xe'] ?? ''));
     $dt = trim((string) ($_POST['dien_thoai'] ?? ''));
@@ -33,25 +37,28 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $em_e = $conn->real_escape_string($em);
         $gc_e = $conn->real_escape_string($gc);
         if ($edit_id > 0) {
-            $conn->query("UPDATE nha_xe SET ten_nha_xe='$ten_e', dien_thoai='$dt_e', email='$em_e', ghi_chu='$gc_e' WHERE id=$edit_id");
+            $conn->query("UPDATE tbl_transport_provider SET ten_nha_xe='$ten_e', dien_thoai='$dt_e', email='$em_e', ghi_chu='$gc_e' WHERE id=$edit_id");
             $success = 'Đã cập nhật nhà xe.';
         } else {
-            $conn->query("INSERT INTO nha_xe (ten_nha_xe, dien_thoai, email, ghi_chu) VALUES ('$ten_e', '$dt_e', '$em_e', '$gc_e')");
+            $conn->query("INSERT INTO tbl_transport_provider (ten_nha_xe, dien_thoai, email, ghi_chu) VALUES ('$ten_e', '$dt_e', '$em_e', '$gc_e')");
             $success = 'Đã thêm nhà xe.';
         }
     }
 }
 
+// [Dòng 45 - 51]: Lấy thông tin chi tiết nhà xe cần chỉnh sửa khi truyền tham số GET 'edit'.
 $editRow = null;
 if (isset($_GET['edit'])) {
     $eid = (int) $_GET['edit'];
     if ($eid > 0) {
-        $editRow = $conn->query("SELECT * FROM nha_xe WHERE id = $eid")->fetch_assoc();
+        $editRow = $conn->query("SELECT * FROM tbl_transport_provider WHERE id = $eid")->fetch_assoc();
     }
 }
 
-$rows = $conn->query("SELECT * FROM nha_xe WHERE trang_thai = 'active' ORDER BY ten_nha_xe")->fetch_all(MYSQLI_ASSOC);
+// [Dòng 53]: Lấy danh sách toàn bộ các nhà xe đối tác đang hoạt động (active) để hiển thị ra bảng.
+$rows = $conn->query("SELECT * FROM tbl_transport_provider WHERE trang_thai = 'active' ORDER BY ten_nha_xe")->fetch_all(MYSQLI_ASSOC);
 
+// [Dòng 55 - 58]: Cấu hình tiêu đề trang quản trị, thẻ menu điều hướng và nạp tệp layout-start.php.
 $pageTitle = 'Công ty nhà xe';
 $adminApp = 'transport';
 $adminNav = 'nha-xe';

@@ -1,14 +1,17 @@
 <?php
 require_once __DIR__ . '/../../includes/config.php';
 
+// [Dòng 4 - 6]: Kiểm tra trạng thái đăng nhập và quyền truy cập Admin của người dùng.
 if (!isLoggedIn() || !isAdmin()) {
     redirect(SITE_URL . '/dang-nhap.php?redirect=' . rawurlencode('admin/nha-xe/'));
 }
 
+// [Dòng 8 - 10]: Khởi tạo kết nối CSDL và đếm số lượng nhà xe và xe hoạt động để phục vụ hiển thị số liệu thống kê.
 $conn = getConnection();
-$nha = (int) $conn->query("SELECT COUNT(*) c FROM nha_xe WHERE trang_thai = 'active'")->fetch_assoc()['c'];
-$xe = (int) $conn->query("SELECT COUNT(*) c FROM xe WHERE trang_thai = 'active'")->fetch_assoc()['c'];
+$nha = (int) $conn->query("SELECT COUNT(*) c FROM tbl_transport_provider WHERE trang_thai = 'active'")->fetch_assoc()['c'];
+$xe = (int) $conn->query("SELECT COUNT(*) c FROM tbl_vehicle WHERE trang_thai = 'active'")->fetch_assoc()['c'];
 
+// [Dòng 12 - 15]: Cấu hình tiêu đề trang quản trị, menu điều hướng đang hoạt động và nạp tệp layout bắt đầu layout-start.php.
 $pageTitle = 'Khu vực nhà xe';
 $adminApp = 'transport';
 $adminNav = 'transport-home';

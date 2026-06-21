@@ -1,4 +1,6 @@
-<?php require_once __DIR__ . '/includes/config.php';
+<?php
+// [Dòng 1 - 10]: Nạp tệp cấu hình hệ thống, thiết lập kết nối CSDL, lọc các tham số tìm kiếm (danh mục, từ khoá, điểm xuất phát) và tính toán tham số phân trang (trang hiện tại, giới hạn bản ghi, offset).
+require_once __DIR__ . '/includes/config.php';
 $conn = getConnection();
 ensureTourImagesTable($conn);
 
@@ -9,9 +11,10 @@ $page = isset($_GET['page']) ? max(1, intval($_GET['page'])) : 1;
 $limit = 12;
 $offset = ($page - 1) * $limit;
 
+// [Dòng 12 - 21]: Khởi tạo và xây dựng động điều kiện WHERE trong truy vấn SQL dựa trên sự tồn tại của từ khoá, danh mục chọn và địa bàn xuất phát.
 $where = "WHERE t.trang_thai = 'active'";
 if ($danh_muc) {
-    $where .= " AND tc.Cat_ID = (SELECT Cat_ID FROM tbtourcategory WHERE Cat_Slug = '" . $conn->real_escape_string($danh_muc) . "')";
+    $where .= " AND tc.Cat_ID = (SELECT Cat_ID FROM tbl_tour_category WHERE Cat_Slug = '" . $conn->real_escape_string($danh_muc) . "')";
 }
 if ($keyword) {
     $where .= " AND (t.ten_tour LIKE '%" . $conn->real_escape_string($keyword) . "%' OR t.mo_ta LIKE '%" . $conn->real_escape_string($keyword) . "%')";
@@ -20,22 +23,24 @@ if ($xuat_phat > 0) {
     $where .= ' AND t.xuat_phat_dest_id = ' . $xuat_phat;
 }
 
-$count_query = "SELECT COUNT(*) as total FROM tbtour t JOIN tbtourcategory tc ON t.Cat_ID = tc.Cat_ID $where";
+// [Dòng 23 - 26]: Thực hiện truy vấn đếm tổng số lượng tour thoả mãn điều kiện tìm kiếm để phục vụ tính toán phân phối tổng số trang.
+$count_query = "SELECT COUNT(*) as total FROM tbl_tour t JOIN tbl_tour_category tc ON t.Cat_ID = tc.Cat_ID $where";
 $count_result = $conn->query($count_query);
 $total = $count_result->fetch_assoc()['total'];
 $pages = ceil($total / $limit);
 
+// [Dòng 28 - 49]: Thực hiện truy vấn JOIN lấy thông tin danh sách Tour kèm danh mục, địa điểm kết thúc, địa điểm xuất phát và ảnh đại diện đầu tiên trong bảng thư viện ảnh, có giới hạn số lượng và phân trang.
 $query = "SELECT t.*, tc.Cat_Name, d.Dest_Name, xd.Dest_Name AS Xuat_Phat_Name, cover.image_path AS gallery_cover
-          FROM tbtour t 
-          JOIN tbtourcategory tc ON t.Cat_ID = tc.Cat_ID
-          LEFT JOIN tbldestination d ON t.Dest_ID = d.Dest_ID
-          LEFT JOIN tbldestination xd ON t.xuat_phat_dest_id = xd.Dest_ID
+          FROM tbl_tour t 
+          JOIN tbl_tour_category tc ON t.Cat_ID = tc.Cat_ID
+          LEFT JOIN tbl_destination d ON t.Dest_ID = d.Dest_ID
+          LEFT JOIN tbl_destination xd ON t.xuat_phat_dest_id = xd.Dest_ID
           LEFT JOIN (
               SELECT x.tour_id, x.image_path
-              FROM tbtour_images x
+              FROM tbl_tour_images x
               INNER JOIN (
                   SELECT tour_id, MIN(id) AS min_id
-                  FROM tbtour_images
+                  FROM tbl_tour_images
                   GROUP BY tour_id
               ) fm ON fm.tour_id = x.tour_id AND fm.min_id = x.id
           ) cover ON cover.tour_id = t.Tour_ID
@@ -48,19 +53,22 @@ while ($row = $result->fetch_assoc()) {
     $tours[] = $row;
 }
 
-$cat_query = "SELECT * FROM tbtourcategory ORDER BY Cat_Name";
+// [Dòng 51 - 58]: Lấy danh sách toàn bộ danh mục tour và địa điểm để điền dữ liệu vào bộ lọc tìm kiếm (select-box).
+$cat_query = "SELECT * FROM tbl_tour_category ORDER BY Cat_Name";
 $cat_result = $conn->query($cat_query);
 $categories = [];
 while ($row = $cat_result->fetch_assoc()) {
     $categories[] = $row;
 }
 
-$dest_all = $conn->query('SELECT Dest_ID, Dest_Name FROM tbldestination ORDER BY Dest_Name')->fetch_all(MYSQLI_ASSOC);
+$dest_all = $conn->query('SELECT Dest_ID, Dest_Name FROM tbl_destination ORDER BY Dest_Name')->fetch_all(MYSQLI_ASSOC);
 
+// [Dòng 60 - 61]: Khai báo tiêu đề và nạp tệp header chung.
 $pageTitle = "Danh Sách Tour";
 require __DIR__ . '/includes/header.php';
 ?>
 
+<!-- [Dòng 64 - 100]: Vùng biểu mẫu tìm kiếm và lọc dữ liệu (theo danh mục, điểm xuất phát và ô từ khóa tự do) nhằm giảm tải danh sách tour theo nhu cầu khách hàng. -->
 <div class="container" style="margin-top: 100px; margin-bottom: 60px;">
     <div class="filter-section" style="background: var(--white); padding: 20px; border-radius: var(--radius); margin-bottom: 40px;">
         <h3 style="margin-bottom: 20px;">Tìm Tour</h3>
@@ -99,6 +107,7 @@ require __DIR__ . '/includes/header.php';
         </form>
     </div>
 
+    <!-- [Dòng 102 - 144]: Vùng kết xuất lưới danh sách các thẻ tour du lịch (tour-card) hiển thị ảnh, nhãn danh mục, tiêu đề, địa điểm đón/trả khách, đoạn mô tả ngắn, giá cả người lớn và liên kết xem chi tiết. -->
     <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 28px; margin-bottom: 40px;">
         <?php if (count($tours) > 0): ?>
             <?php foreach ($tours as $tour): ?>
@@ -143,6 +152,7 @@ require __DIR__ . '/includes/header.php';
         <?php endif; ?>
     </div>
 
+    <!-- [Dòng 146 - 161]: Khối thanh điều hướng phân trang (Pagination) có lưu lại trạng thái lọc tham số GET từ bộ lọc tìm kiếm để kết xuất dữ liệu chính xác. -->
     <?php if ($pages > 1): ?>
         <div style="display: flex; justify-content: center; gap: 10px; margin-bottom: 40px;">
             <?php if ($page > 1): ?>
@@ -161,4 +171,9 @@ require __DIR__ . '/includes/header.php';
     <?php endif; ?>
 </div>
 
-<?php require __DIR__ . '/includes/footer.php'; $conn->close(); ?>
+<?php
+// [Dòng 164 - 164]: Nạp tệp footer chung và kết thúc đóng kết nối cơ sở dữ liệu.
+require __DIR__ . '/includes/footer.php';
+$conn->close();
+?>
+

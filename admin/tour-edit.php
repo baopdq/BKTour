@@ -1,10 +1,12 @@
 <?php
 require_once __DIR__ . '/../includes/config.php';
 
+// [Dòng 4 - 6]: Kiểm tra trạng thái đăng nhập và quyền Admin của người dùng.
 if (!isLoggedIn() || !isAdmin()) {
     redirect(SITE_URL . '/dang-nhap.php?redirect=admin/');
 }
 
+// [Dòng 8 - 15]: Khởi tạo kết nối CSDL và lấy ID của tour từ URL. Nếu ID không hợp lệ, chuyển hướng sang danh sách tour.
 $conn = getConnection();
 $tour_id = (int) ($_GET['id'] ?? 0);
 $error = '';
@@ -14,11 +16,13 @@ if (!$tour_id) {
     redirect(SITE_URL . '/admin/tours.php');
 }
 
-$tour = $conn->query("SELECT * FROM tbtour WHERE Tour_ID = $tour_id")->fetch_assoc();
+// [Dòng 17 - 20]: Truy vấn thông tin chi tiết của tour. Chuyển hướng nếu không tìm thấy tour.
+$tour = $conn->query("SELECT * FROM tbl_tour WHERE Tour_ID = $tour_id")->fetch_assoc();
 if (!$tour) {
     redirect(SITE_URL . '/admin/tours.php');
 }
 
+// [Dòng 22 - 28]: Phân tích chuỗi thời gian của tour để tìm số ngày chạy thực tế (ví dụ: "3 ngày" -> 3).
 $tourDays = 1;
 foreach (['thoi_gian', 'Duration'] as $col) {
     if (!empty($tour[$col]) && preg_match('/(\d+)/', (string) $tour[$col], $m)) {
@@ -27,10 +31,12 @@ foreach (['thoi_gian', 'Duration'] as $col) {
     }
 }
 
-$categories = $conn->query('SELECT * FROM tbtourcategory ORDER BY Cat_Name')->fetch_all(MYSQLI_ASSOC);
-$destinations = $conn->query('SELECT * FROM tbldestination ORDER BY Dest_Name')->fetch_all(MYSQLI_ASSOC);
+// [Dòng 30 - 33]: Lấy danh sách các danh mục, điểm đến và các hình ảnh phụ hiện có của tour này.
+$categories = $conn->query('SELECT * FROM tbl_tour_category ORDER BY Cat_Name')->fetch_all(MYSQLI_ASSOC);
+$destinations = $conn->query('SELECT * FROM tbl_destination ORDER BY Dest_Name')->fetch_all(MYSQLI_ASSOC);
 $tourGallery = getTourGallery($conn, $tour_id);
 
+// [Dòng 34 - 126]: Xử lý POST lưu thông tin chỉnh sửa của tour (các thông số cơ bản, tỷ lệ phần trăm phân chia doanh thu, xóa ảnh cũ được chọn và upload thêm ảnh phụ mới).
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $ten_tour = trim($_POST['ten_tour'] ?? '');
     $cat_id = (int) ($_POST['cat_id'] ?? 0);
@@ -68,7 +74,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $pct_n = max(0, $pct_n);
         $pct_d = max(0, $pct_d);
 
-        $update = "UPDATE tbtour SET
+        $update = "UPDATE tbl_tour SET
                    ten_tour = '$ten_esc',
                    Cat_ID = $cat_id,
                    Dest_ID = $dest_sql,
@@ -97,10 +103,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
             $uploadResult = saveTourGalleryUploads($conn, $tour_id, $_FILES['tour_images'] ?? []);
 
-            $newCover = $conn->query("SELECT image_path FROM tbtour_images WHERE tour_id = $tour_id ORDER BY sort_order ASC, id ASC LIMIT 1")->fetch_assoc();
+            $newCover = $conn->query("SELECT image_path FROM tbl_tour_images WHERE tour_id = $tour_id ORDER BY sort_order ASC, id ASC LIMIT 1")->fetch_assoc();
             if ($newCover && !empty($newCover['image_path'])) {
                 $coverPath = $conn->real_escape_string((string) $newCover['image_path']);
-                $conn->query("UPDATE tbtour SET Tour_Image = '$coverPath' WHERE Tour_ID = $tour_id");
+                $conn->query("UPDATE tbl_tour SET Tour_Image = '$coverPath' WHERE Tour_ID = $tour_id");
             }
 
             $success = 'Cập nhật tour thành công!';
@@ -110,7 +116,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if (!empty($uploadResult['errors'])) {
                 $error = implode(' ', $uploadResult['errors']);
             }
-            $tour = $conn->query("SELECT * FROM tbtour WHERE Tour_ID = $tour_id")->fetch_assoc();
+            $tour = $conn->query("SELECT * FROM tbl_tour WHERE Tour_ID = $tour_id")->fetch_assoc();
             $tourGallery = getTourGallery($conn, $tour_id);
             $tourDays = 1;
             foreach (['thoi_gian', 'Duration'] as $col) {
@@ -128,6 +134,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 $mo_raw = (string) ($tour['mo_ta'] ?? '');
 $it_raw = (string) ($tour['itinerary'] ?? '');
 
+// [Dòng 131 - 133]: Thiết lập tiêu đề trang, đánh dấu menu và gọi tệp bắt đầu bố cục giao diện quản trị.
 $pageTitle = 'Chỉnh sửa tour - Admin';
 $adminNav = 'tours';
 require __DIR__ . '/includes/layout-start.php';

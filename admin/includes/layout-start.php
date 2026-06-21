@@ -68,10 +68,11 @@ $navClass = static function (string $key) use ($adminNav): string {
         };
         ?>
         <div class="admin-portal-tabs">
-            <a href="<?= SITE_URL ?>/admin/index.php" class="<?= $portalTabClass('main') ?>"><i class="fas fa-user-shield"></i> Admin</a>
+            <a href="<?= SITE_URL ?>/admin/index.php" class="<?= $portalTabClass('main') ?>"><i class="fas fa-user-shield"></i> Quản trị</a>
             <a href="<?= SITE_URL ?>/admin/nha-xe/index.php" class="<?= $portalTabClass('transport') ?>"><i class="fas fa-bus"></i> Nhà xe</a>
             <a href="<?= SITE_URL ?>/admin/doi-tac/index.php" class="<?= $portalTabClass('partners') ?>"><i class="fas fa-handshake"></i> Đối tác</a>
         </div>
+        <span class="portal-role-pill" style="margin:10px 14px 0;display:block;padding:8px 12px;border-radius:10px;font-size:12px;font-weight:600;background:rgba(255,255,255,0.08);color:rgba(255,255,255,0.9);border:1px solid rgba(255,255,255,0.12);">Quản trị viên</span>
         <nav class="admin-nav">
             <?php if ($adminApp === 'main'): ?>
             <div class="nav-section-title">Tổng quan</div>
@@ -79,6 +80,7 @@ $navClass = static function (string $key) use ($adminNav): string {
 
             <div class="nav-section-title">Quản lý tour</div>
             <a href="<?= SITE_URL ?>/admin/tours.php" class="<?= $navClass('tours') ?>"><i class="fas fa-map-marked-alt"></i> Danh sách tour</a>
+            <a href="<?= SITE_URL ?>/admin/tour-weekly-slots.php" class="<?= $navClass('tour-weekly') ?>"><i class="fas fa-calendar-week"></i> Lịch tuần</a>
             <a href="<?= SITE_URL ?>/admin/tour-add.php" class="<?= $navClass('tour-add') ?>"><i class="fas fa-plus-circle"></i> Thêm tour</a>
             <a href="<?= SITE_URL ?>/admin/tour-categories.php" class="<?= $navClass('categories') ?>"><i class="fas fa-tags"></i> Danh mục</a>
 

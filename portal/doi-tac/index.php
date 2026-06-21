@@ -1,10 +1,13 @@
 <?php
+// [Dòng 2 - 2]: Nạp cấu hình hệ thống
 require_once __DIR__ . '/../../includes/config.php';
 
+// [Dòng 4 - 6]: Kiểm tra xem người dùng có quyền truy cập trang đối tác không
 if (!is_doi_tac_portal_user()) {
     redirect_to_role_home();
 }
 
+// [Dòng 8 - 16]: Lấy kết nối CSDL và thông tin đơn vị đối tác theo tài khoản đăng nhập
 $conn = getConnection();
 $dt_id = linked_doi_tac_diem_id();
 $error = '';
@@ -12,9 +15,10 @@ $success = '';
 
 $row = null;
 if ($dt_id > 0) {
-    $row = $conn->query("SELECT d.*, td.Dest_Name FROM doi_tac_diem_den d LEFT JOIN tbldestination td ON d.dest_id = td.Dest_ID WHERE d.id = $dt_id AND d.trang_thai = 'active'")->fetch_assoc();
+    $row = $conn->query("SELECT d.*, td.Dest_Name FROM tbl_destination_partner d LEFT JOIN tbl_destination td ON d.dest_id = td.Dest_ID WHERE d.id = $dt_id AND d.trang_thai = 'active'")->fetch_assoc();
 }
 
+// [Dòng 18 - 26]: Hiển thị cảnh báo nếu tài khoản chưa được gán đơn vị đối tác hoạt động
 if ($dt_id <= 0 || !$row) {
     $pageTitle = 'Hồ sơ đối tác';
     $portalKind = 'doi_tac';
@@ -25,6 +29,7 @@ if ($dt_id <= 0 || !$row) {
     exit;
 }
 
+// [Dòng 28 - 48]: Xử lý cập nhật thông tin đơn vị khi đối tác thực hiện gửi biểu mẫu (POST)
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $dest_id = (int) ($_POST['dest_id'] ?? 0);
     $ten = trim((string) ($_POST['ten_don_vi'] ?? ''));
@@ -41,13 +46,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $dt_e = $conn->real_escape_string($dt);
         $em_e = $conn->real_escape_string($em);
         $gc_e = $conn->real_escape_string($gc);
-        $conn->query("UPDATE doi_tac_diem_den SET dest_id=$dest_id, ten_don_vi='$ten_e', nguoi_lien_he='$lh_e', dien_thoai='$dt_e', email='$em_e', ghi_chu='$gc_e' WHERE id=$dt_id");
+        $conn->query("UPDATE tbl_destination_partner SET dest_id=$dest_id, ten_don_vi='$ten_e', nguoi_lien_he='$lh_e', dien_thoai='$dt_e', email='$em_e', ghi_chu='$gc_e' WHERE id=$dt_id");
         $success = 'Đã cập nhật hồ sơ đơn vị.';
-        $row = $conn->query("SELECT d.*, td.Dest_Name FROM doi_tac_diem_den d LEFT JOIN tbldestination td ON d.dest_id = td.Dest_ID WHERE d.id = $dt_id")->fetch_assoc();
+        $row = $conn->query("SELECT d.*, td.Dest_Name FROM tbl_destination_partner d LEFT JOIN tbl_destination td ON d.dest_id = td.Dest_ID WHERE d.id = $dt_id")->fetch_assoc();
     }
 }
 
-$dests = $conn->query('SELECT Dest_ID, Dest_Name FROM tbldestination ORDER BY Dest_Name')->fetch_all(MYSQLI_ASSOC);
+// [Dòng 50 - 55]: Lấy danh sách điểm đến để hiển thị lựa chọn và nạp phần mở đầu layout
+$dests = $conn->query('SELECT Dest_ID, Dest_Name FROM tbl_destination ORDER BY Dest_Name')->fetch_all(MYSQLI_ASSOC);
 
 $pageTitle = 'Hồ sơ đối tác';
 $portalKind = 'doi_tac';
@@ -55,6 +61,7 @@ $portalNav = 'home';
 require __DIR__ . '/../../includes/portal-layout-start.php';
 ?>
 
+            <?php // [Dòng 58 - 65]: Định nghĩa các lớp CSS nội bộ phục vụ định dạng biểu mẫu hồ sơ đối tác ?>
             <style>
                 .admin-container { max-width: 720px; margin: 0 auto; }
                 .card { background: var(--white); border: 1px solid var(--border); border-radius: var(--radius); padding: 24px; }
@@ -64,6 +71,7 @@ require __DIR__ . '/../../includes/portal-layout-start.php';
                 input, select, textarea { width: 100%; padding: 10px; border: 1px solid var(--border); border-radius: var(--radius-sm); font-size: 14px; }
             </style>
 
+            <?php // [Dòng 67 - 82]: Hiển thị tiêu đề, thông báo trạng thái cập nhật và liên kết nhanh tới lịch chạy xe ?>
             <div class="admin-container">
                 <h1 style="margin-bottom: 8px;">Hồ sơ đơn vị</h1>
                 <p style="color: var(--text-muted); margin-bottom: 20px;">Cập nhật thông tin liên hệ và địa điểm gắn với đơn vị của bạn.</p>
@@ -80,6 +88,7 @@ require __DIR__ . '/../../includes/portal-layout-start.php';
                     <p style="margin:0 0 12px;color:var(--text-muted);font-size:14px;line-height:1.5;">Xem danh sách tour có gán đơn vị bạn, nhà xe / xe phục vụ và thứ tự ngày giờ để phối hợp đón khách.</p>
                     <a href="<?= SITE_URL ?>/portal/doi-tac/lich-tour.php" class="btn-primary" style="display:inline-block;padding:10px 18px;text-decoration:none;">Mở danh sách tour &amp; xe</a>
                 </div>
+                        <?php // [Dòng 83 - 119]: Phần hiển thị các trường nhập liệu thông tin đơn vị đối tác và nút lưu thay đổi ?>
                         <div class="form-grid">
                             <div>
                                 <label>Điểm đến *</label>
@@ -118,4 +127,6 @@ require __DIR__ . '/../../includes/portal-layout-start.php';
                 </div>
             </div>
 
-<?php require __DIR__ . '/../../includes/portal-layout-end.php'; ?>
+<?php 
+// [Dòng 121 - 121]: Nạp phần kết thúc giao diện trang quản trị cổng thông tin
+require __DIR__ . '/../../includes/portal-layout-end.php'; ?>

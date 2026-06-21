@@ -22,6 +22,7 @@ $(document).ready(function()
 	1. Vars and Inits
 
 	*/
+	// [Dòng 16 - 47]: Khởi tạo các biến dùng chung cho trang liên hệ (menu, header, map, searchActive) và thiết lập các sự kiện thay đổi kích thước màn hình hoặc cuộn trang để cập nhật Header, đồng thời gọi các hàm khởi tạo Menu, Google Map và Form tìm kiếm.
 
 	var menu = $('.menu');
 	var menuActive = false;
@@ -50,6 +51,7 @@ $(document).ready(function()
 	2. Set Header
 
 	*/
+	// [Dòng 54 - 82]: Cập nhật class 'scrolled' cho phần tử header dựa trên vị trí cuộn chuột hiện tại (lớn hơn 100px). Nếu ở màn hình lớn (> 991px) và menu mobile đang hiển thị thì tự động đóng menu.
 
 	function setHeader()
 	{
@@ -86,6 +88,7 @@ $(document).ready(function()
 	3. Init Menu
 
 	*/
+	// [Dòng 90 - 133]: Đăng ký sự kiện click chuột cho nút Hamburger (để mở) và biểu tượng đóng trên menu di động. Các hàm openMenu() và closeMenu() sẽ thêm/xóa class 'active' tương ứng.
 
 	function initMenu()
 	{
@@ -137,6 +140,7 @@ $(document).ready(function()
 	4. Init Google Map
 
 	*/
+	// [Dòng 141 - 176]: Khởi tạo Google Map dựa trên tọa độ vĩ độ và kinh độ cho trước. Thiết lập các thông số như tỷ lệ thu phóng (zoom), loại bản đồ, vô hiệu hóa cuộn bằng con lăn chuột (scrollwheel) và đăng ký sự kiện resize để căn giữa lại bản đồ khi cửa sổ thay đổi kích thước.
 
 	function initGoogleMap()
 	{
@@ -180,6 +184,7 @@ $(document).ready(function()
 	8. Init Search Form
 
 	*/
+	// [Dòng 184 - 221]: Hàm thiết lập tương tác cho thanh tìm kiếm. Khi click nút tìm kiếm, nó hiển thị/ẩn form tìm kiếm bằng cách toggle class 'active'. Đồng thời lắng nghe sự kiện click một lần trên toàn bộ trang để đóng thanh tìm kiếm nếu click ra ngoài.
 
 	function initSearchForm()
 	{

@@ -3,13 +3,17 @@
  * Khối nhập CAPTCHA (ảnh + nút làm mới + ô nhập).
  * Biến tùy chọn: $captchaFieldId (id duy nhất cho thẻ img), $captchaBust (số cache-bust).
  */
+// [Dòng 6 - 8]: Kiểm tra và ngăn chặn việc tải trực tiếp tập tin widget nếu hệ thống chưa cấu hình hoặc nạp config.php (qua hằng số SITE_URL).
 if (!defined('SITE_URL')) {
     return;
 }
+
+// [Dòng 9 - 11]: Chuẩn bị các biến cấu hình cho widget CAPTCHA như định danh HTML ID, tham số ngẫu nhiên cache-busting và URL sinh ảnh captcha.
 $captchaFieldId = isset($captchaFieldId) ? (string) $captchaFieldId : 'captchaImg';
 $captchaBust = isset($captchaBust) ? (int) $captchaBust : time();
 $captchaSrc = SITE_URL . '/captcha-image.php?t=' . $captchaBust;
 ?>
+<!-- [Dòng 13 - 32]: Khối mã HTML/JS tạo giao diện nhập mã CAPTCHA, hiển thị hình ảnh CAPTCHA, hỗ trợ làm mới hình ảnh khi nhấn nút và ô nhập liệu của người dùng. -->
 <div class="form-captcha">
     <label class="form-label" for="<?= htmlspecialchars($captchaFieldId, ENT_QUOTES, 'UTF-8') ?>_input">Mã xác thực</label>
     <div class="captcha-row">

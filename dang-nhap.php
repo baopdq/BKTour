@@ -1,4 +1,6 @@
-<?php require_once __DIR__ . '/includes/config.php';
+<?php
+// [Dòng 1 - 6]: Nạp tệp cấu hình hệ thống, thiết lập kết nối cơ sở dữ liệu và kiểm tra trạng thái đăng nhập, chuyển hướng người dùng về trang chủ tương ứng nếu đã đăng nhập.
+require_once __DIR__ . '/includes/config.php';
 $conn = getConnection();
 
 if (isLoggedIn()) {
@@ -8,6 +10,7 @@ if (isLoggedIn()) {
 $error = '';
 $success = '';
 
+// [Dòng 11 - 46]: Xử lý biểu mẫu đăng nhập khi có yêu cầu POST gửi lên: Kiểm tra tính hợp lệ của mã CAPTCHA, kiểm duyệt email và mật khẩu không được để trống, đối chiếu thông tin tài khoản từ bảng `tbl_customer`, xác minh mật khẩu mã hóa bằng `password_verify()`, thiết lập các biến Session quản lý phiên làm việc của người dùng (user_id, ho_ten, email, role, đối tác...) và thực hiện điều hướng chuyển trang.
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (!captcha_verify($_POST['captcha'] ?? null)) {
         $error = 'Mã xác thực không đúng hoặc đã hết hạn. Vui lòng làm mới mã và thử lại.';
@@ -19,7 +22,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $error = 'Vui lòng nhập email và mật khẩu';
     } else {
         // Kiểm tra email
-        $user = $conn->query("SELECT * FROM tblcustomer WHERE Cu_Email = '$email'")->fetch_assoc();
+        $user = $conn->query("SELECT * FROM tbl_customer WHERE Cu_Email = '$email'")->fetch_assoc();
         
         if (!$user) {
             $error = 'Email không tồn tại';
@@ -45,15 +48,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
+// [Dòng 48 - 50]: Khai báo tiêu đề trang đăng nhập và nạp phần header của giao diện hệ thống.
 $pageTitle = "Đăng Nhập";
 require __DIR__ . '/includes/header.php';
 ?>
 
+<!-- [Dòng 52 - 55]: Khối CSS nội bộ cấu hình bố cục của trang đăng nhập (độ rộng tối đa, bo góc, độ bóng đổ khối). -->
 <style>
     .login-container { max-width: 450px; margin: 80px auto; }
     .login-form { background: var(--white); border: 1px solid var(--border); border-radius: var(--radius); padding: 40px; box-shadow: var(--shadow-lg); }
 </style>
 
+<!-- [Dòng 57 - 91]: Cấu trúc HTML của trang Đăng nhập hiển thị tiêu đề, các thông báo lỗi đăng nhập (nếu có), biểu mẫu nhập dữ liệu tài khoản (Email, Mật khẩu), phần CAPTCHA bảo mật và liên kết điều hướng đăng ký tài khoản mới. -->
 <div class="login-container">
     <h1 style="text-align: center; margin-bottom: 30px; font-size: 28px;">Đăng Nhập</h1>
 
@@ -90,4 +96,9 @@ require __DIR__ . '/includes/header.php';
     </div>
 </div>
 
-<?php require __DIR__ . '/includes/footer.php'; $conn->close(); ?>
+<?php
+// [Dòng 93 - 93]: Nạp tệp footer chung kết thúc giao diện HTML và đóng kết nối cơ sở dữ liệu.
+require __DIR__ . '/includes/footer.php';
+$conn->close();
+?>
+

@@ -22,6 +22,7 @@ $(document).ready(function()
 	1. Vars and Inits
 
 	*/
+	// [Dòng 16 - 46]: Khởi tạo các biến dùng chung (menu, header, searchActive), đăng ký các trình xử lý sự kiện cuộn trang (scroll) và thay đổi kích thước cửa sổ (resize) để thay đổi kiểu hiển thị của Header, đồng thời gọi các hàm khởi tạo Menu, Lightbox và Search Form.
 
 	var menu = $('.menu');
 	var menuActive = false;
@@ -49,6 +50,7 @@ $(document).ready(function()
 	2. Set Header
 
 	*/
+	// [Dòng 53 - 81]: Hàm setHeader thực hiện thêm/xóa class 'scrolled' cho header tùy theo khoảng cách cuộn trang (scrollTop > 100px). Nếu chiều rộng màn hình lớn hơn 991px và menu đang mở, nó cũng tự động đóng menu.
 
 	function setHeader()
 	{
@@ -85,6 +87,7 @@ $(document).ready(function()
 	3. Init Menu
 
 	*/
+	// [Dòng 89 - 132]: Thiết lập sự kiện click cho Hamburger menu và nút đóng menu. Khi nhấn vào, thêm hoặc loại bỏ class 'active' của menu để hiển thị/ẩn menu trên các giao diện di động.
 
 	function initMenu()
 	{
@@ -136,6 +139,7 @@ $(document).ready(function()
 	4. Init Lightbox
 
 	*/
+	// [Dòng 140 - 150]: Khởi tạo Colorbox (một thư viện lightbox jQuery) cho các phần tử có class '.colorbox' nằm trong thư viện hình ảnh để hiển thị ảnh phóng to khi click vào.
 
 	function initLightbox()
 	{
@@ -154,6 +158,7 @@ $(document).ready(function()
 	5. Init Search Form
 
 	*/
+	// [Dòng 158 - 195]: Khởi tạo form tìm kiếm. Click vào nút tìm kiếm sẽ kích hoạt hoặc ẩn form này. Đăng ký sự kiện click toàn trang để đóng form tìm kiếm khi người dùng click ra ngoài khu vực nhập liệu.
 
 	function initSearchForm()
 	{

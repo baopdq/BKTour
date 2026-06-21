@@ -23,6 +23,7 @@ $(document).ready(function()
 	1. Vars and Inits
 
 	*/
+	// [Dòng 17 - 49]: Khởi tạo các biến toàn cục (menu, header, ScrollMagic, searchActive) và đăng ký sự kiện cuộn (scroll), thay đổi kích thước cửa sổ (resize) để tự động cập nhật trạng thái Header, đồng thời gọi các hàm khởi tạo giao diện.
 
 	var menu = $('.menu');
 	var menuActive = false;
@@ -52,6 +53,7 @@ $(document).ready(function()
 	2. Set Header
 
 	*/
+	// [Dòng 56 - 84]: Hàm setHeader dùng để kiểm tra vị trí cuộn trang. Nếu cuộn xuống quá 100px, thêm class 'scrolled' cho header để thay đổi giao diện (độ mờ, màu nền...). Ngoài ra, nếu màn hình lớn hơn 991px và menu đang mở, tiến hành đóng menu.
 
 	function setHeader()
 	{
@@ -88,6 +90,7 @@ $(document).ready(function()
 	3. Init Menu
 
 	*/
+	// [Dòng 92 - 137]: Khởi tạo sự kiện click cho Hamburger menu và nút đóng menu. Khi click, gọi hàm openMenu() hoặc closeMenu() tương ứng để thêm/xóa class 'active' giúp hiển thị/ẩn menu trên thiết bị di động.
 
 	function initMenu()
 	{
@@ -141,6 +144,7 @@ $(document).ready(function()
 	4. Init Stats
 
 	*/
+	// [Dòng 145 - 202]: Hàm khởi tạo thanh tiến trình thống kê. Duyệt qua từng mục '.stats_item', tính toán phần trăm tăng/giảm từ dữ liệu trong 'data-x' và 'data-y', hiển thị nhãn phần trăm tương ứng và đặt chiều rộng cũng như màu sắc cho thanh hiển thị.
 
 	function initStats()
 	{
@@ -206,6 +210,7 @@ $(document).ready(function()
 	5. Initialize Milestones
 
 	*/
+	// [Dòng 210 - 259]: Hàm khởi tạo bộ đếm cột mốc (milestones). Sử dụng ScrollMagic để kích hoạt hiệu ứng cuộn trang khi người dùng cuộn đến phần tử. Sử dụng TweenMax để chạy hiệu ứng số tăng dần từ 0 đến giá trị 'data-end-value' trong vòng 4 giây.
 
 	function initMilestones()
 	{
@@ -263,6 +268,7 @@ $(document).ready(function()
 	6. Init Search Form
 
 	*/
+	// [Dòng 267 - 304]: Khởi tạo thanh tìm kiếm. Khi click vào nút tìm kiếm, chuyển đổi trạng thái hiển thị của form tìm kiếm (thêm/xóa class 'active'). Đăng ký sự kiện click một lần trên document để tự động đóng form tìm kiếm khi click ra ngoài.
 
 	function initSearchForm()
 	{

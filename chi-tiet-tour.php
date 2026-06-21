@@ -1,4 +1,6 @@
-<?php require_once __DIR__ . '/includes/config.php';
+<?php
+// [Dòng 1 - 24]: Nạp tệp cấu hình hệ thống, thiết lập kết nối CSDL, kiểm tra tham số định danh 'id' và truy vấn thông tin chi tiết của một Tour đang hoạt động (active), đồng thời lấy thông tin bộ sưu tập hình ảnh.
+require_once __DIR__ . '/includes/config.php';
 $conn = getConnection();
 ensureTourImagesTable($conn);
 
@@ -8,9 +10,9 @@ if (!isset($_GET['id'])) {
 
 $tour_id = intval($_GET['id']);
 $query = "SELECT t.*, tc.Cat_Name, d.Dest_Name 
-          FROM tbtour t 
-          JOIN tbtourcategory tc ON t.Cat_ID = tc.Cat_ID
-          LEFT JOIN tbldestination d ON t.Dest_ID = d.Dest_ID
+          FROM tbl_tour t 
+          JOIN tbl_tour_category tc ON t.Cat_ID = tc.Cat_ID
+          LEFT JOIN tbl_destination d ON t.Dest_ID = d.Dest_ID
           WHERE t.Tour_ID = $tour_id AND t.trang_thai = 'active'";
 $result = $conn->query($query);
 
@@ -22,6 +24,7 @@ $tour = $result->fetch_assoc();
 $tourGallery = getTourGallery($conn, $tour_id);
 $primaryImage = getTourDisplayImage($tour);
 
+// [Dòng 25 - 38]: Định vị ảnh đại diện chính của tour và đưa ảnh chính này lên đầu danh sách ảnh thư viện hiển thị (nếu chưa có trong bộ sưu tập gallery).
 $coverPath = trim((string) ($tour['Tour_Image'] ?? ''));
 $galleryThumbs = $tourGallery;
 if ($coverPath !== '') {
@@ -37,13 +40,14 @@ if ($coverPath !== '') {
     }
 }
 
+// [Dòng 40 - 62]: Thực hiện truy vấn danh sách các lịch trình khởi hành chưa chốt chổ và có ngày chạy trong tương lai, kết xuất thông tin phương tiện vận chuyển và số chỗ ngồi còn trống.
 $schedule_query = "SELECT lk.*, x.bien_so, x.so_ghe AS xe_so_ghe, x.ten_loai_xe AS xe_loai,
     nx.ten_nha_xe,
     dtd.ten_don_vi AS doi_tac_ten, dtd.nguoi_lien_he AS doi_tac_lh, dtd.dien_thoai AS doi_tac_phone
-    FROM lich_khai_hanh lk
-    LEFT JOIN xe x ON lk.xe_id = x.id
-    LEFT JOIN nha_xe nx ON x.nha_xe_id = nx.id
-    LEFT JOIN doi_tac_diem_den dtd ON lk.doi_tac_diem_id = dtd.id
+    FROM tbl_departure_schedule lk
+    LEFT JOIN tbl_vehicle x ON lk.xe_id = x.id
+    LEFT JOIN tbl_transport_provider nx ON x.nha_xe_id = nx.id
+    LEFT JOIN tbl_destination_partner dtd ON lk.doi_tac_diem_id = dtd.id
     WHERE lk.tour_id = $tour_id
       AND COALESCE(lk.da_chot, 0) = 0
       AND lk.ngay_khai_hanh > CURDATE()
@@ -61,31 +65,35 @@ foreach ($schedules as &$schedRow) {
 unset($schedRow);
 $hasSchedules = count($schedules) > 0;
 
+// [Dòng 64 - 73]: Truy vấn tối đa 6 tour liên quan (cùng điểm đến hoặc cùng danh mục sản phẩm) được xếp hạng theo đánh giá sao để gợi ý cho khách hàng ở cuối trang.
 $destId = (int) ($tour['Dest_ID'] ?? 0);
 $catId = (int) ($tour['Cat_ID'] ?? 0);
 $suggestTours = $conn->query(
     "SELECT t.Tour_ID, t.ten_tour, t.Tour_Image, t.Price_Adult, t.rating, d.Dest_Name
-     FROM tbtour t
-     LEFT JOIN tbldestination d ON t.Dest_ID = d.Dest_ID
+     FROM tbl_tour t
+     LEFT JOIN tbl_destination d ON t.Dest_ID = d.Dest_ID
      WHERE t.trang_thai = 'active' AND t.Tour_ID <> $tour_id
        AND (t.Dest_ID = $destId OR t.Cat_ID = $catId)
      ORDER BY t.rating DESC, t.Tour_ID DESC LIMIT 6"
 )->fetch_all(MYSQLI_ASSOC);
 
+// [Dòng 75 - 81]: Lấy tối đa 15 đánh giá và bình luận phản hồi mới nhất của các khách hàng đã từng tham gia tour này.
 $reviews = $conn->query(
     "SELECT r.sao, r.noi_dung, r.created_at, c.Cu_Name
      FROM tbl_tour_review r
-     JOIN tblcustomer c ON r.Cu_ID = c.Cu_ID
+     JOIN tbl_customer c ON r.Cu_ID = c.Cu_ID
      WHERE r.Tour_ID = $tour_id
      ORDER BY r.id DESC LIMIT 15"
 )->fetch_all(MYSQLI_ASSOC);
 
+// [Dòng 83 - 87]: Thiết lập tiêu đề trang, nhúng phần header và mã hóa URL chuyển hướng sau khi đăng nhập thành công.
 $pageTitle = $tour['ten_tour'];
 require __DIR__ . '/includes/header.php';
 
 $loginRedirect = rawurlencode('chi-tiet-tour.php?id=' . $tour_id);
 ?>
 
+<!-- [Dòng 89 - 103]: Định nghĩa các lớp CSS nội bộ thiết lập kiểu hiển thị cho phần banner (Hero), khung thông tin chi tiết, thư viện ảnh (gallery), danh mục giá tiền và ô lựa chọn đặt tour. -->
 <style>
     .detail-hero { background: linear-gradient(135deg, var(--primary-dark) 0%, var(--primary) 100%); color: var(--white); padding: 60px 20px; text-align: center; }
     .detail-hero h1 { font-size: 42px; font-weight: 700; margin-bottom: 16px; }
@@ -102,19 +110,22 @@ $loginRedirect = rawurlencode('chi-tiet-tour.php?id=' . $tour_id);
     .info-value { color: var(--text-muted); }
 </style>
 
+<!-- [Dòng 105 - 114]: Phần giao diện giới thiệu nhanh bao gồm tên tour, điểm đến, đánh giá trung bình và nơi khởi hành. -->
 <div class="detail-hero">
     <div class="container">
         <h1><?= sanitize($tour['ten_tour']) ?></h1>
         <p>📍 <?= sanitize($tour['Dest_Name']) ?> | ⭐ <?= sanitize((string) ($tour['rating'] ?? 4.8)) ?>/5
         <?php
-        $xp = $conn->query('SELECT Dest_Name FROM tbldestination WHERE Dest_ID = ' . (int) ($tour['xuat_phat_dest_id'] ?? 0))->fetch_assoc();
+        $xp = $conn->query('SELECT Dest_Name FROM tbl_destination WHERE Dest_ID = ' . (int) ($tour['xuat_phat_dest_id'] ?? 0))->fetch_assoc();
         if (!empty($xp['Dest_Name'])):
         ?> · 🚌 Xuất phát: <?= sanitize($xp['Dest_Name']) ?><?php endif; ?></p>
     </div>
 </div>
 
+<!-- [Dòng 116 - 273]: Cấu trúc lưới hai cột: cột trái mô tả chi tiết, lịch trình và chính sách tour; cột phải chứa hộp đặt tour, lịch chạy, số lượng hành khách, phương tiện vận chuyển và phản hồi từ khách hàng cũ. -->
 <div class="container" style="margin-top: 40px; margin-bottom: 40px;">
     <div class="detail-container">
+        <!-- Cột hiển thị hình ảnh đại diện, danh sách ảnh chụp thu nhỏ, thông tin mô tả chi tiết, lịch trình hàng ngày và quy định hoàn hủy tour. -->
         <div>
             <img id="mainTourImage" src="<?= sanitize($primaryImage) ?>" alt="<?= sanitize($tour['ten_tour']) ?>" class="detail-image">
             <?php if (!empty($galleryThumbs)): ?>
@@ -147,6 +158,7 @@ $loginRedirect = rawurlencode('chi-tiet-tour.php?id=' . $tour_id);
             </div>
         </div>
 
+        <!-- Cột thông tin đặt hàng bên phải: Bảng giá, Chọn lịch khởi hành còn trống chỗ, Số hành khách người lớn/trẻ nhỏ, nút bấm hành động đặt mua, thông tin phụ và danh sách bình luận đánh giá. -->
         <div>
             <div class="booking-form">
                 <h3 style="font-size: 20px; margin-bottom: 20px;">Đặt Tour Ngay</h3>
@@ -253,6 +265,7 @@ $loginRedirect = rawurlencode('chi-tiet-tour.php?id=' . $tour_id);
         </div>
     </div>
 
+    <!-- Khối đề xuất gợi ý danh sách các tour khác có đặc điểm tương đồng. -->
     <?php if (count($suggestTours) > 0): ?>
     <div style="margin-top: 40px;">
         <h2 style="font-size: 22px; margin-bottom: 20px;">Gợi ý tour tương tự</h2>
@@ -272,6 +285,7 @@ $loginRedirect = rawurlencode('chi-tiet-tour.php?id=' . $tour_id);
     <?php endif; ?>
 </div>
 
+<!-- [Dòng 275 - 318]: Tập lệnh Javascript xử lý tương tác thay đổi ảnh xem chính khi nhấn vào danh sách ảnh thu nhỏ, hiển thị thông tin gợi ý lịch trình tương ứng của select-box, và thực hiện kiểm tra kiểm lỗi dữ liệu trước khi chuyển tiếp khách hàng qua trang tạo đơn đặt hàng (`xu-ly-dat-tour.php`). -->
 <script>
 function updateScheduleHint(sel) {
     const el = document.getElementById('schedule_hint');
@@ -317,4 +331,9 @@ function bookTour(tourId) {
 }
 </script>
 
-<?php require __DIR__ . '/includes/footer.php'; $conn->close(); ?>
+<?php
+// [Dòng 320 - 320]: Nạp tệp footer hệ thống và đóng kết nối cơ sở dữ liệu.
+require __DIR__ . '/includes/footer.php';
+$conn->close();
+?>
+

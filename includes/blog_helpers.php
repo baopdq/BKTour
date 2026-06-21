@@ -3,6 +3,7 @@
  * Hàm dùng cho trang tin / chi tiết bài viết.
  */
 
+// [Dòng 6 - 24]: Kiểm tra sự tồn tại và định nghĩa hàm blog_excerpt_text dùng để cắt ngắn HTML thành văn bản thường (plain text) với độ dài giới hạn phục vụ hiển thị trích đoạn.
 if (!function_exists('blog_excerpt_text')) {
     function blog_excerpt_text(?string $html, int $maxLen = 200): string
     {
@@ -23,6 +24,7 @@ if (!function_exists('blog_excerpt_text')) {
     }
 }
 
+// [Dòng 26 - 51]: Kiểm tra sự tồn tại và định nghĩa hàm blog_post_thumb_src xác định đường dẫn hình ảnh đại diện bài viết tin tức, kiểm tra tính hợp lệ của URL ảnh ngoại và trả về ảnh mặc định khi cần thiết.
 if (!function_exists('blog_post_thumb_src')) {
     /**
      * URL ảnh đại diện: tránh link profile Unsplash / URL không phải ảnh (gây vỡ layout).

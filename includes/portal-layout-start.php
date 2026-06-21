@@ -3,6 +3,7 @@
  * Layout “khu quản lý” giống admin, theo vai trò.
  * Trước khi include: require config, đặt $pageTitle, $portalKind ('khach'|'nha_xe'|'doi_tac'|'dieu_phoi'), $portalNav (chuỗi key active).
  */
+// [Dòng 6 - 11]: Đảm bảo các biến bắt buộc ($pageTitle, $portalKind, $portalNav) được khởi tạo đầy đủ trước khi kết xuất giao diện portal.
 if (!isset($pageTitle)) {
     $pageTitle = 'Tài khoản';
 }
@@ -10,6 +11,7 @@ if (!isset($portalKind) || !isset($portalNav)) {
     die('Thiếu $portalKind hoặc $portalNav cho portal layout.');
 }
 
+// [Dòng 13 - 18]: Xác thực người dùng, nếu chưa đăng nhập thì ghi nhớ trang yêu cầu và điều hướng về trang đăng nhập.
 if (!isLoggedIn()) {
     $req = isset($_SERVER['REQUEST_URI']) ? (string) $_SERVER['REQUEST_URI'] : 'portal/';
     $path = parse_url($req, PHP_URL_PATH);
@@ -17,6 +19,7 @@ if (!isLoggedIn()) {
     redirect('dang-nhap.php?redirect=' . rawurlencode($q));
 }
 
+// [Dòng 20 - 32]: Kiểm tra phân quyền: Đảm bảo vai trò tài khoản khớp với loại portal mong muốn, nếu không khớp sẽ chuyển về đúng trang chủ của vai trò đó.
 $r = current_user_role();
 if ($portalKind === 'khach' && $r !== 'customer') {
     redirect_to_role_home();
@@ -31,22 +34,29 @@ if ($portalKind === 'dieu_phoi' && $r !== 'dieu_phoi') {
     redirect_to_role_home();
 }
 
+// [Dòng 34 - 37]: Tạo chữ cái đầu tiên từ tên đầy đủ của người dùng để hiển thị biểu tượng hình tròn thay ảnh đại diện.
 $portalName = $_SESSION['ho_ten'] ?? 'Người dùng';
 $portalInitial = function_exists('mb_substr')
     ? mb_strtoupper(mb_substr($portalName, 0, 1, 'UTF-8'), 'UTF-8')
     : strtoupper(substr($portalName, 0, 1));
 
+// [Dòng 39 - 48]: Khởi tạo hàm định dạng lớp CSS active cho menu được chọn và ánh xạ tên nhãn tiếng Việt tương ứng với vai trò.
 $navClass = static function (string $key) use ($portalNav): string {
     return $portalNav === $key ? 'admin-nav-item active' : 'admin-nav-item';
 };
 
 $roleBadge = [
     'khach' => 'Khách hàng',
-    'nha_xe' => 'Chủ nhà xe',
+    'nha_xe' => 'Nhà xe',
     'doi_tac' => 'Đối tác địa điểm',
-    'dieu_phoi' => 'Điều phối vận hành',
+    'dieu_phoi' => 'Nhân viên vận hành',
 ][$portalKind] ?? 'Tài khoản';
+
+// [Dòng 50 - 52]: Tính toán dấu thời gian chỉnh sửa tệp tin CSS portal để thực hiện cơ chế chống lưu cache trên trình duyệt.
+$portalCssPath = dirname(__DIR__) . '/css/portal-dashboard.css';
+$portalCssVer = is_file($portalCssPath) ? (string) filemtime($portalCssPath) : '1';
 ?>
+<!-- [Dòng 53 - 85]: Thẻ khai báo HTML5, thẻ head nạp thư viện biểu tượng FontAwesome, các tệp tin CSS định dạng phong cách quản trị và định nghĩa màu sắc chủ đạo. -->
 <!DOCTYPE html>
 <html lang="vi">
 <head>
@@ -55,6 +65,7 @@ $roleBadge = [
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title><?= htmlspecialchars($pageTitle, ENT_QUOTES, 'UTF-8') ?></title>
     <link rel="stylesheet" href="<?= SITE_URL ?>/css/style.css">
+    <link rel="stylesheet" href="<?= SITE_URL ?>/css/portal-dashboard.css?v=<?= htmlspecialchars($portalCssVer, ENT_QUOTES, 'UTF-8') ?>">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
     <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Be+Vietnam+Pro:wght@300;400;500;600&display=swap" rel="stylesheet">
     <style>
@@ -81,6 +92,7 @@ $roleBadge = [
 </head>
 <body class="admin-app">
 <div class="admin-layout">
+    <!-- [Dòng 88 - 121]: Thanh menu biên (Sidebar) hiển thị Logo, Nhãn vai trò hiện tại và danh mục liên kết điều hướng phù hợp riêng cho từng phân hệ (khách hàng, nhà xe, đối tác, nhân viên điều phối). -->
     <aside class="admin-sidebar">
         <div class="logo" style="display:flex;align-items:center;gap:10px;">
             <i class="fas fa-compass logo-icon"></i>
@@ -105,8 +117,10 @@ $roleBadge = [
                 <a href="<?= SITE_URL ?>/portal/doi-tac/lich-tour.php" class="<?= $navClass('lich') ?>"><i class="fas fa-calendar-alt"></i> Tour &amp; đón khách</a>
                 <a href="<?= SITE_URL ?>/portal/doi-tac/thu-chi.php" class="<?= $navClass('taichinh') ?>"><i class="fas fa-balance-scale"></i> Đối soát dự kiến</a>
             <?php elseif ($portalKind === 'dieu_phoi'): ?>
-                <div class="nav-section-title">Điều phối</div>
-                <a href="<?= SITE_URL ?>/portal/dieu-phoi/index.php" class="<?= $navClass('home') ?>"><i class="fas fa-calendar-week"></i> Lịch &amp; đơn</a>
+                <div class="nav-section-title">Nhân viên</div>
+                <a href="<?= SITE_URL ?>/portal/dieu-phoi/index.php" class="<?= $navClass('home') ?>"><i class="fas fa-th-large"></i> Tổng quan</a>
+                <a href="<?= SITE_URL ?>/portal/dieu-phoi/don-hang.php" class="<?= $navClass('donhang') ?>"><i class="fas fa-suitcase"></i> Đơn đặt tour</a>
+                <a href="<?= SITE_URL ?>/portal/dieu-phoi/doi-soat-doi-tac.php" class="<?= $navClass('doisoat') ?>"><i class="fas fa-balance-scale"></i> Đối soát đối tác</a>
             <?php endif; ?>
             <hr style="border-color:rgba(255,255,255,0.08);margin:12px">
             <a href="<?= SITE_URL ?>/" class="admin-nav-item" target="_blank" rel="noopener"><i class="fas fa-external-link-alt"></i> Xem website</a>
@@ -114,6 +128,7 @@ $roleBadge = [
         </nav>
     </aside>
 
+    <!-- [Dòng 124 - 137]: Khối nội dung chính (main content) bắt đầu bằng thanh thanh tiêu đề trên cùng (topbar) hiển thị tiêu đề trang, ngày tháng và avatar/tên người dùng đang đăng nhập. -->
     <main class="admin-main">
         <div class="admin-topbar">
             <div>

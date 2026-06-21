@@ -1,35 +1,41 @@
 <?php
 require_once __DIR__ . '/../includes/config.php';
 
+// [Dòng 4 - 6]: Xác thực quyền Admin. Nếu chưa đăng nhập hoặc không phải Admin, chuyển hướng sang trang đăng nhập.
 if (!isLoggedIn() || !isAdmin()) {
     redirect(SITE_URL . '/dang-nhap.php?redirect=admin/');
 }
 
+// [Dòng 8]: Khởi tạo kết nối tới cơ sở dữ liệu.
 $conn = getConnection();
 
+// [Dòng 10 - 15]: Lấy số liệu thống kê chung (Số tour đang hoạt động, số khách hàng, tổng số đơn đặt và doanh thu dự kiến của các đơn chưa hủy).
 $stats = [
-    'tours'   => (int) $conn->query("SELECT COUNT(*) c FROM tbtour WHERE trang_thai = 'active'")->fetch_assoc()['c'],
-    'users'   => (int) $conn->query("SELECT COUNT(*) c FROM tblcustomer WHERE role = 'customer'")->fetch_assoc()['c'],
-    'orders'  => (int) $conn->query("SELECT COUNT(*) c FROM tblbooking")->fetch_assoc()['c'],
-    'revenue' => (float) $conn->query("SELECT COALESCE(SUM(tong_tien), 0) c FROM tblbooking WHERE trang_thai_don != 'cancelled'")->fetch_assoc()['c'],
+    'tours'   => (int) $conn->query("SELECT COUNT(*) c FROM tbl_tour WHERE trang_thai = 'active'")->fetch_assoc()['c'],
+    'users'   => (int) $conn->query("SELECT COUNT(*) c FROM tbl_customer WHERE role = 'customer'")->fetch_assoc()['c'],
+    'orders'  => (int) $conn->query("SELECT COUNT(*) c FROM tbl_booking")->fetch_assoc()['c'],
+    'revenue' => (float) $conn->query("SELECT COALESCE(SUM(tong_tien), 0) c FROM tbl_booking WHERE trang_thai_don != 'cancelled'")->fetch_assoc()['c'],
 ];
 
+// [Dòng 17 - 25]: Thực hiện câu truy vấn lấy 8 đơn đặt hàng mới nhất kết hợp với bảng thông tin tour và khách hàng.
 $recent_orders = $conn->query(
     "SELECT b.B_ID, b.ma_don, b.so_nguoi_lon, b.so_tre_em, b.tong_tien, b.trang_thai_don, b.created_at,
             t.ten_tour, c.Cu_Name
-     FROM tblbooking b
-     JOIN tbtour t ON b.Tour_ID = t.Tour_ID
-     JOIN tblcustomer c ON b.Cu_ID = c.Cu_ID
+     FROM tbl_booking b
+     JOIN tbl_tour t ON b.Tour_ID = t.Tour_ID
+     JOIN tbl_customer c ON b.Cu_ID = c.Cu_ID
      ORDER BY b.created_at DESC
      LIMIT 8"
 );
 
+// [Dòng 27 - 31]: Định nghĩa mảng ánh xạ các lớp giao diện và chuỗi hiển thị tương ứng với từng trạng thái của đơn đặt hàng.
 $status_map = [
     'pending'   => ['badge-pending', 'Đang chờ'],
     'confirmed' => ['badge-confirmed', 'Đã xác nhận'],
     'cancelled' => ['badge-inactive', 'Đã hủy'],
 ];
 
+// [Dòng 33 - 36]: Cấu hình tiêu đề trang, menu quản trị hiện tại và nạp tệp layout bắt đầu layout-start.php.
 $pageTitle = 'Dashboard - Admin';
 $adminApp = 'main';
 $adminNav = 'dashboard';

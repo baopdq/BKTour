@@ -1,13 +1,17 @@
 <?php
+// [Dòng 2 - 2]: Nạp cấu hình hệ thống
 require_once __DIR__ . '/../../includes/config.php';
 
+// [Dòng 4 - 6]: Kiểm tra xem người dùng có vai trò đối tác hay không
 if (!is_doi_tac_portal_user()) {
     redirect_to_role_home();
 }
 
+// [Dòng 8 - 9]: Khởi tạo kết nối cơ sở dữ liệu và tự động chạy chức năng chốt lịch xe nếu quá hạn
 $conn = getConnection();
-lich_khai_hanh_apply_auto_chot($conn);
+departure_schedule_apply_auto_chot($conn);
 
+// [Dòng 11 - 20]: Lấy mã liên kết địa điểm đối tác và thông báo lỗi nếu tài khoản chưa được gán
 $dt_id = linked_doi_tac_diem_id();
 if ($dt_id <= 0) {
     $pageTitle = 'Tour & đón khách';
@@ -19,20 +23,22 @@ if ($dt_id <= 0) {
     exit;
 }
 
+// [Dòng 22 - 22]: Xác định chế độ xem lịch trình ('sap_toi' hoặc 'tat_ca') dựa trên tham số GET
 $view = isset($_GET['view']) && $_GET['view'] === 'tat_ca' ? 'tat_ca' : 'sap_toi';
 
+// [Dòng 24 - 59]: Truy vấn danh sách các lịch trình xe tương ứng với chế độ xem lọc theo mã đối tác địa điểm
 if ($view === 'sap_toi') {
     $rows = $conn->query(
         "SELECT lk.id, lk.tour_id, lk.ngay_khai_hanh, lk.so_cho_con, lk.da_chot, lk.ngay_chot, lk.gio_xuat_phat, lk.diem_don_chinh,
             lk.huong_dan_name, lk.huong_dan_phone,
             t.ten_tour,
             x.bien_so, x.so_ghe AS xe_so_ghe, nx.ten_nha_xe, nx.dien_thoai AS nha_xe_phone,
-            (SELECT COALESCE(SUM(b.so_nguoi_lon + b.so_tre_em), 0) FROM tblbooking b
-                WHERE b.schedule_id = lk.id AND b.trang_thai_don <> 'cancelled') AS da_dat
-         FROM lich_khai_hanh lk
-         INNER JOIN tbtour t ON lk.tour_id = t.Tour_ID
-         LEFT JOIN xe x ON lk.xe_id = x.id
-         LEFT JOIN nha_xe nx ON x.nha_xe_id = nx.id
+            (SELECT COALESCE(SUM(b.so_nguoi_lon + b.so_tre_em), 0) FROM tbl_booking b
+                 WHERE b.schedule_id = lk.id AND b.trang_thai_don <> 'cancelled') AS da_dat
+         FROM tbl_departure_schedule lk
+         INNER JOIN tbl_tour t ON lk.tour_id = t.Tour_ID
+         LEFT JOIN tbl_vehicle x ON lk.xe_id = x.id
+         LEFT JOIN tbl_transport_provider nx ON x.nha_xe_id = nx.id
          WHERE lk.doi_tac_diem_id = $dt_id
            AND lk.ngay_khai_hanh >= CURDATE()
          ORDER BY lk.ngay_khai_hanh ASC,
@@ -46,24 +52,26 @@ if ($view === 'sap_toi') {
             lk.huong_dan_name, lk.huong_dan_phone,
             t.ten_tour,
             x.bien_so, x.so_ghe AS xe_so_ghe, nx.ten_nha_xe, nx.dien_thoai AS nha_xe_phone,
-            (SELECT COALESCE(SUM(b.so_nguoi_lon + b.so_tre_em), 0) FROM tblbooking b
-                WHERE b.schedule_id = lk.id AND b.trang_thai_don <> 'cancelled') AS da_dat
-         FROM lich_khai_hanh lk
-         INNER JOIN tbtour t ON lk.tour_id = t.Tour_ID
-         LEFT JOIN xe x ON lk.xe_id = x.id
-         LEFT JOIN nha_xe nx ON x.nha_xe_id = nx.id
+            (SELECT COALESCE(SUM(b.so_nguoi_lon + b.so_tre_em), 0) FROM tbl_booking b
+                 WHERE b.schedule_id = lk.id AND b.trang_thai_don <> 'cancelled') AS da_dat
+         FROM tbl_departure_schedule lk
+         INNER JOIN tbl_tour t ON lk.tour_id = t.Tour_ID
+         LEFT JOIN tbl_vehicle x ON lk.xe_id = x.id
+         LEFT JOIN tbl_transport_provider nx ON x.nha_xe_id = nx.id
          WHERE lk.doi_tac_diem_id = $dt_id
          ORDER BY lk.ngay_khai_hanh DESC, lk.id DESC
          LIMIT 200"
     )->fetch_all(MYSQLI_ASSOC);
 }
 
+// [Dòng 61 - 64]: Khai báo tiêu đề, cấu hình bố cục và nạp phần bắt đầu giao diện cổng thông tin
 $pageTitle = 'Tour & đón khách';
 $portalKind = 'doi_tac';
 $portalNav = 'lich';
 require __DIR__ . '/../../includes/portal-layout-start.php';
 ?>
 
+            <?php // [Dòng 67 - 82]: Định nghĩa CSS nội bộ định dạng bảng dữ liệu và thẻ chọn chế độ xem ?>
             <style>
                 .admin-container { max-width: 1100px; margin: 0 auto; }
                 .card { background: var(--white); border: 1px solid var(--border); border-radius: var(--radius); padding: 24px; }
@@ -81,6 +89,7 @@ require __DIR__ . '/../../includes/portal-layout-start.php';
                 .pickup-hint { font-size: 12px; color: var(--accent-dark); font-weight: 600; margin-top: 4px; }
             </style>
 
+            <?php // [Dòng 84 - 97]: Hiển thị đường dẫn quay lại, tiêu đề, mô tả và thanh tab chuyển chế độ xem lịch trình ?>
             <div class="admin-container">
                 <div style="margin-bottom: 16px;">
                     <a href="<?= SITE_URL ?>/portal/doi-tac/index.php" style="color: var(--primary); font-size: 14px; text-decoration: none;">← Hồ sơ đơn vị</a>
@@ -96,6 +105,7 @@ require __DIR__ . '/../../includes/portal-layout-start.php';
                     <a href="lich-tour.php?view=tat_ca" class="<?= $view === 'tat_ca' ? 'active' : '' ?>">Tất cả / lịch sử</a>
                 </div>
 
+                <?php // [Dòng 99 - 174]: Hiển thị danh sách lịch trình hoạt động của đối tác dưới dạng bảng gồm ngày giờ, tour, điểm đón, nhà xe & xe, số lượng khách ?>
                 <div class="card">
                     <?php if (count($rows) === 0): ?>
                         <p style="color: var(--text-muted); margin: 0;">
@@ -173,4 +183,6 @@ require __DIR__ . '/../../includes/portal-layout-start.php';
                 </div>
             </div>
 
-<?php require __DIR__ . '/../../includes/portal-layout-end.php'; ?>
+<?php 
+// [Dòng 176 - 176]: Nạp phần kết thúc giao diện trang quản trị cổng thông tin
+require __DIR__ . '/../../includes/portal-layout-end.php';

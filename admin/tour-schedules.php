@@ -1,61 +1,70 @@
 <?php
 require_once __DIR__ . '/../includes/config.php';
 
+// [Dòng 4 - 6]: Kiểm tra trạng thái đăng nhập và quyền truy cập Admin của người dùng.
 if (!isLoggedIn() || !isAdmin()) {
     redirect(SITE_URL . '/dang-nhap.php?redirect=admin/');
 }
 
+// [Dòng 8]: Khởi tạo kết nối tới cơ sở dữ liệu.
 $conn = getConnection();
 
+// [Dòng 10 - 13]: Lấy ID của tour từ URL (GET) và kiểm tra tính hợp lệ.
 $tour_id = (int) ($_GET['id'] ?? 0);
 if ($tour_id <= 0) {
     redirect(SITE_URL . '/admin/tours.php');
 }
 
-$tour = $conn->query("SELECT t.*, d.Dest_Name FROM tbtour t LEFT JOIN tbldestination d ON t.Dest_ID = d.Dest_ID WHERE t.Tour_ID = $tour_id")->fetch_assoc();
+// [Dòng 15 - 18]: Truy vấn thông tin chi tiết tour và điểm đến của tour. Chuyển hướng nếu không tồn tại.
+$tour = $conn->query("SELECT t.*, d.Dest_Name FROM tbl_tour t LEFT JOIN tbl_destination d ON t.Dest_ID = d.Dest_ID WHERE t.Tour_ID = $tour_id")->fetch_assoc();
 if (!$tour) {
     redirect(SITE_URL . '/admin/tours.php');
 }
 
+// [Dòng 20 - 25]: Lấy danh sách đối tác điểm đến đang hoạt động (lọc theo điểm đến của tour nếu có).
 $dest_id = (int) ($tour['Dest_ID'] ?? 0);
 $partners = $conn->query(
     $dest_id > 0
-        ? "SELECT id, ten_don_vi FROM doi_tac_diem_den WHERE trang_thai = 'active' AND dest_id = $dest_id ORDER BY ten_don_vi"
-        : "SELECT id, ten_don_vi FROM doi_tac_diem_den WHERE trang_thai = 'active' ORDER BY ten_don_vi"
+        ? "SELECT id, ten_don_vi FROM tbl_destination_partner WHERE trang_thai = 'active' AND dest_id = $dest_id ORDER BY ten_don_vi"
+        : "SELECT id, ten_don_vi FROM tbl_destination_partner WHERE trang_thai = 'active' ORDER BY ten_don_vi"
 )->fetch_all(MYSQLI_ASSOC);
 
-$nha_list = $conn->query("SELECT id, ten_nha_xe FROM nha_xe WHERE trang_thai = 'active' ORDER BY ten_nha_xe")->fetch_all(MYSQLI_ASSOC);
-$xe_list = $conn->query("SELECT x.id, x.nha_xe_id, x.bien_so, x.so_ghe, nx.ten_nha_xe FROM xe x JOIN nha_xe nx ON x.nha_xe_id = nx.id WHERE x.trang_thai = 'active' AND nx.trang_thai = 'active' ORDER BY nx.ten_nha_xe, x.bien_so")->fetch_all(MYSQLI_ASSOC);
+// [Dòng 27 - 28]: Lấy danh sách các nhà xe và danh sách xe đang hoạt động để phân xe cho lịch khởi hành.
+$nha_list = $conn->query("SELECT id, ten_nha_xe FROM tbl_transport_provider WHERE trang_thai = 'active' ORDER BY ten_nha_xe")->fetch_all(MYSQLI_ASSOC);
+$xe_list = $conn->query("SELECT x.id, x.nha_xe_id, x.bien_so, x.so_ghe, nx.ten_nha_xe FROM tbl_vehicle x JOIN tbl_transport_provider nx ON x.nha_xe_id = nx.id WHERE x.trang_thai = 'active' AND nx.trang_thai = 'active' ORDER BY nx.ten_nha_xe, x.bien_so")->fetch_all(MYSQLI_ASSOC);
 
 $error = '';
 $success = '';
 
+// [Dòng 33 - 40]: Xử lý yêu cầu xóa lịch khởi hành của tour thông qua tham số GET 'action=delete'.
 if (isset($_GET['action']) && $_GET['action'] === 'delete' && isset($_GET['sid'])) {
     $sid = (int) $_GET['sid'];
     if ($sid > 0) {
-        $conn->query("DELETE FROM lich_khai_hanh WHERE id = $sid AND tour_id = $tour_id");
+        $conn->query("DELETE FROM tbl_departure_schedule WHERE id = $sid AND tour_id = $tour_id");
     }
     header('Location: tour-schedules.php?id=' . $tour_id);
     exit();
 }
 
+// [Dòng 42 - 49]: Xử lý yêu cầu chốt lịch (đóng đặt tour) thủ công thông qua GET 'action=chot'.
 if (isset($_GET['action']) && $_GET['action'] === 'chot' && isset($_GET['sid'])) {
     $sid = (int) $_GET['sid'];
     if ($sid > 0) {
-        $conn->query("UPDATE lich_khai_hanh SET da_chot = 1, ngay_chot = NOW() WHERE id = $sid AND tour_id = $tour_id AND da_chot = 0");
+        $conn->query("UPDATE tbl_departure_schedule SET da_chot = 1, ngay_chot = NOW() WHERE id = $sid AND tour_id = $tour_id AND da_chot = 0");
     }
     header('Location: tour-schedules.php?id=' . $tour_id);
     exit();
 }
 
+// [Dòng 51 - 80]: Xử lý gửi email thông báo phân công lịch, xe cho các bên liên quan thông qua GET 'action=notify'.
 if (isset($_GET['action']) && $_GET['action'] === 'notify' && isset($_GET['sid'])) {
     $sid = (int) $_GET['sid'];
     if ($sid <= 0) {
         $error = 'Mã lịch không hợp lệ.';
     } else {
         require_once __DIR__ . '/../includes/schedule_assignment_notify.php';
-        $chk = $conn->query("SELECT xe_id FROM lich_khai_hanh WHERE id = $sid AND tour_id = $tour_id")->fetch_assoc();
-        $hasX = $conn->query("SELECT 1 FROM lich_khai_hanh_xe WHERE lich_id = $sid LIMIT 1");
+        $chk = $conn->query("SELECT xe_id FROM tbl_departure_schedule WHERE id = $sid AND tour_id = $tour_id")->fetch_assoc();
+        $hasX = $conn->query("SELECT 1 FROM tbl_schedule_vehicle WHERE lich_id = $sid LIMIT 1");
         $hasXeRows = $hasX && $hasX->num_rows > 0;
         if (!$chk || ((int) ($chk['xe_id'] ?? 0) <= 0 && !$hasXeRows)) {
             $error = 'Chỉ gửi thông báo khi lịch đã gán xe.';
@@ -79,6 +88,7 @@ if (isset($_GET['action']) && $_GET['action'] === 'notify' && isset($_GET['sid']
     }
 }
 
+// [Dòng 82 - 167]: Xử lý POST để thêm mới lịch khởi hành hoặc cập nhật lịch khởi hành hiện có của tour (bao gồm kiểm tra tính hợp lệ của số lượng chỗ so với số ghế xe, lưu dữ liệu và gửi thông báo nếu được tick chọn).
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $ngay = trim((string) ($_POST['ngay_khai_hanh'] ?? ''));
     $so_cho = (int) ($_POST['so_cho_con'] ?? 0);
@@ -104,7 +114,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     } else {
         $max_ghe = null;
         if ($xe_id > 0) {
-            $xr = $conn->query("SELECT so_ghe FROM xe WHERE id = $xe_id AND trang_thai = 'active'")->fetch_assoc();
+            $xr = $conn->query("SELECT so_ghe FROM tbl_vehicle WHERE id = $xe_id AND trang_thai = 'active'")->fetch_assoc();
             if (!$xr) {
                 $error = 'Xe không tồn tại hoặc đã ẩn.';
             } else {
@@ -122,23 +132,23 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $doi_sql = $doi_id > 0 ? (string) $doi_id : 'NULL';
             $saved_sid = 0;
             if ($edit_sid > 0) {
-                $chk = $conn->query("SELECT id, COALESCE(da_chot, 0) AS da_chot FROM lich_khai_hanh WHERE id = $edit_sid AND tour_id = $tour_id")->fetch_assoc();
+                $chk = $conn->query("SELECT id, COALESCE(da_chot, 0) AS da_chot FROM tbl_departure_schedule WHERE id = $edit_sid AND tour_id = $tour_id")->fetch_assoc();
                 if (!$chk) {
                     $error = 'Lịch không thuộc tour này.';
                 } elseif ((int) $chk['da_chot'] !== 0) {
                     $error = 'Lịch đã chốt, không thể chỉnh sửa.';
                 } else {
-                    $conn->query("UPDATE lich_khai_hanh SET ngay_khai_hanh='$ngay_e', so_cho_con=$so_cho, xe_id=$xe_sql, doi_tac_diem_id=$doi_sql, diem_don_chinh=" . ($diem_don === '' ? 'NULL' : "'$diem_e'") . ", gio_xuat_phat=" . ($gio === '' ? 'NULL' : "'$gio_e'") . ", $huong_sql WHERE id = $edit_sid");
+                    $conn->query("UPDATE tbl_departure_schedule SET ngay_khai_hanh='$ngay_e', so_cho_con=$so_cho, xe_id=$xe_sql, doi_tac_diem_id=$doi_sql, diem_don_chinh=" . ($diem_don === '' ? 'NULL' : "'$diem_e'") . ", gio_xuat_phat=" . ($gio === '' ? 'NULL' : "'$gio_e'") . ", $huong_sql WHERE id = $edit_sid");
                     $success = 'Đã cập nhật lịch.';
                     $saved_sid = $edit_sid;
                     if ($xe_id > 0) {
                         schedule_rebuild_single_xe_row($conn, $saved_sid, $xe_id, $so_cho);
                     } else {
-                        $conn->query('DELETE FROM lich_khai_hanh_xe WHERE lich_id = ' . $saved_sid);
+                        $conn->query('DELETE FROM tbl_schedule_vehicle WHERE lich_id = ' . $saved_sid);
                     }
                 }
             } else {
-                $conn->query("INSERT INTO lich_khai_hanh (tour_id, ngay_khai_hanh, so_cho_con, xe_id, doi_tac_diem_id, diem_don_chinh, gio_xuat_phat, huong_dan_name, huong_dan_phone, huong_dan_email) VALUES ($tour_id, '$ngay_e', $so_cho, $xe_sql, $doi_sql, " . ($diem_don === '' ? 'NULL' : "'$diem_e'") . ", " . ($gio === '' ? 'NULL' : "'$gio_e'") . ', ' . ($hd_name === '' ? 'NULL' : "'$hdn_e'") . ', ' . ($hd_phone === '' ? 'NULL' : "'$hdp_e'") . ', ' . ($hd_email === '' ? 'NULL' : "'$hde_e'") . ')');
+                $conn->query("INSERT INTO tbl_departure_schedule (tour_id, ngay_khai_hanh, so_cho_con, xe_id, doi_tac_diem_id, diem_don_chinh, gio_xuat_phat, huong_dan_name, huong_dan_phone, huong_dan_email) VALUES ($tour_id, '$ngay_e', $so_cho, $xe_sql, $doi_sql, " . ($diem_don === '' ? 'NULL' : "'$diem_e'") . ", " . ($gio === '' ? 'NULL' : "'$gio_e'") . ', ' . ($hd_name === '' ? 'NULL' : "'$hdn_e'") . ', ' . ($hd_phone === '' ? 'NULL' : "'$hdp_e'") . ', ' . ($hd_email === '' ? 'NULL' : "'$hde_e'") . ')');
                 $success = 'Đã thêm lịch khởi hành.';
                 $saved_sid = (int) $conn->insert_id;
                 if ($saved_sid > 0 && $xe_id > 0) {
@@ -166,14 +176,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
+// [Dòng 169 - 175]: Lấy thông tin lịch khởi hành hiện đang được chỉnh sửa qua tham số GET 'edit'.
 $editSched = null;
 if (isset($_GET['edit'])) {
     $es = (int) $_GET['edit'];
     if ($es > 0) {
-        $editSched = $conn->query("SELECT * FROM lich_khai_hanh WHERE id = $es AND tour_id = $tour_id")->fetch_assoc();
+        $editSched = $conn->query("SELECT * FROM tbl_departure_schedule WHERE id = $es AND tour_id = $tour_id")->fetch_assoc();
     }
 }
 
+// [Dòng 177 - 185]: Xác định mã nhà xe đang được gán cho lịch chỉnh sửa (phục vụ lọc xe).
 $editNhaXeId = 0;
 if ($editSched && !empty($editSched['xe_id'])) {
     foreach ($xe_list as $x) {
@@ -184,6 +196,7 @@ if ($editSched && !empty($editSched['xe_id'])) {
     }
 }
 
+// [Dòng 187 - 194]: Phân nhóm danh sách các phương tiện (xe) theo mã nhà xe để truyền xuống JavaScript lọc trên giao diện.
 $xe_by_nha = [];
 foreach ($xe_list as $x) {
     $nid = (int) $x['nha_xe_id'];
@@ -193,14 +206,16 @@ foreach ($xe_list as $x) {
     $xe_by_nha[$nid][] = $x;
 }
 
+// [Dòng 196 - 202]: Lấy danh sách toàn bộ các ngày đã lên lịch cho tour hiện tại cùng các thông tin gán xe, nhà xe và đối tác điểm đến.
 $schedules = $conn->query("SELECT lk.*, x.bien_so, x.so_ghe AS xe_so_ghe, nx.ten_nha_xe, dtd.ten_don_vi
-    FROM lich_khai_hanh lk
-    LEFT JOIN xe x ON lk.xe_id = x.id
-    LEFT JOIN nha_xe nx ON x.nha_xe_id = nx.id
-    LEFT JOIN doi_tac_diem_den dtd ON lk.doi_tac_diem_id = dtd.id
+    FROM tbl_departure_schedule lk
+    LEFT JOIN tbl_vehicle x ON lk.xe_id = x.id
+    LEFT JOIN tbl_transport_provider nx ON x.nha_xe_id = nx.id
+    LEFT JOIN tbl_destination_partner dtd ON lk.doi_tac_diem_id = dtd.id
     WHERE lk.tour_id = $tour_id
     ORDER BY lk.ngay_khai_hanh")->fetch_all(MYSQLI_ASSOC);
 
+// [Dòng 204 - 206]: Cấu hình tiêu đề trang quản trị, menu điều hướng và nạp layout bắt đầu layout-start.php.
 $pageTitle = 'Lịch & xe — ' . ($tour['ten_tour'] ?? '');
 $adminNav = 'tour-schedules';
 require __DIR__ . '/includes/layout-start.php';

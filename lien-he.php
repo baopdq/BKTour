@@ -1,9 +1,12 @@
-<?php require_once __DIR__ . '/includes/config.php';
+<?php
+// [Dòng 1 - 5]: Nạp tệp cấu hình hệ thống, tạo kết nối cơ sở dữ liệu và khởi tạo các biến lưu thông báo thành công/lỗi.
+require_once __DIR__ . '/includes/config.php';
 
 $conn = getConnection();
 $success = '';
 $error = '';
 
+// [Dòng 7 - 36]: Xử lý dữ liệu gửi lên qua phương thức POST (làm sạch dữ liệu, kiểm tra hợp lệ email, lưu thông tin vào bảng tbl_contact và thử gửi email thông báo).
 // Xử lý form liên hệ
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $ho_ten = sanitize($_POST['ho_ten'] ?? '');
@@ -18,7 +21,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $error = 'Email không hợp lệ';
     } else {
         // Lưu vào database
-        $conn->query("INSERT INTO tblcontact (Ho_Ten, Email, Dien_Thoai, Tieu_De, Noi_Dung, Ngay_Tao) 
+        $conn->query("INSERT INTO tbl_contact (Ho_Ten, Email, Dien_Thoai, Tieu_De, Noi_Dung, Ngay_Tao) 
                      VALUES ('$ho_ten', '$email', '$dien_thoai', '$tieu_de', '$noi_dung', NOW())");
         
         // Gửi email thông báo
@@ -35,10 +38,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
+// [Dòng 38 - 40]: Thiết lập tiêu đề trang Liên hệ và tải phần header của trang.
 $pageTitle = "Liên Hệ Với Chúng Tôi";
 require __DIR__ . '/includes/header.php';
 ?>
 
+<?php
+// [Dòng 42 - 50]: Định nghĩa CSS nội bộ phục vụ cho giao diện hiển thị các ô biểu mẫu liên hệ, thông tin địa chỉ và biểu tượng mạng xã hội.
+?>
 <style>
     .contact-container { max-width: 1000px; margin: 100px auto 60px; padding: 0 20px; }
     .contact-header { text-align: center; margin-bottom: 60px; }
@@ -49,6 +56,9 @@ require __DIR__ . '/includes/header.php';
     .contact-value { font-weight: 600; font-size: 16px; }
 </style>
 
+<?php
+// [Dòng 52 - 57]: Khởi dựng cấu trúc bao ngoài của trang Liên hệ kèm tiêu đề chính và mô tả phụ.
+?>
 <div class="contact-container">
     <div class="contact-header">
         <h1 style="font-size: 40px; margin-bottom: 15px;">Liên Hệ Với Chúng Tôi</h1>
@@ -56,7 +66,10 @@ require __DIR__ . '/includes/header.php';
     </div>
 
     <div class="contact-content">
-        <!-- Form liên hệ -->
+        <?php
+// [Dòng 59 - 74]: Cột trái: Hiển thị tiêu đề biểu mẫu gửi tin nhắn và các thông báo phản hồi (lỗi hoặc thành công) cho khách hàng biết.
+?>
+<!-- Form liên hệ -->
         <div>
             <h2 style="margin-bottom: 25px; font-size: 22px;">Gửi Tin Nhắn</h2>
             
@@ -72,7 +85,10 @@ require __DIR__ . '/includes/header.php';
                 </div>
             <?php endif; ?>
 
-            <form method="POST" style="background: var(--white); border: 1px solid var(--border); border-radius: var(--radius); padding: 30px;">
+            <?php
+// [Dòng 75 - 110]: Biểu mẫu cho phép nhập họ tên, email, số điện thoại, tiêu đề, nội dung tin nhắn và nút submit gửi đi.
+?>
+<form method="POST" style="background: var(--white); border: 1px solid var(--border); border-radius: var(--radius); padding: 30px;">
                 <div style="margin-bottom: 20px;">
                     <label style="display: block; font-weight: 600; margin-bottom: 8px;">Họ Tên *</label>
                     <input type="text" name="ho_ten" required 
@@ -100,7 +116,7 @@ require __DIR__ . '/includes/header.php';
                 <div style="margin-bottom: 25px;">
                     <label style="display: block; font-weight: 600; margin-bottom: 8px;">Nội Dung *</label>
                     <textarea name="noi_dung" rows="6" required 
-                              style="width: 100%; padding: 12px; border: 1px solid var(--border); border-radius: var(--radius-sm); resize: vertical;"></textarea>
+                               style="width: 100%; padding: 12px; border: 1px solid var(--border); border-radius: var(--radius-sm); resize: vertical;"></textarea>
                 </div>
 
                 <button type="submit" class="btn-primary" style="width: 100%; padding: 12px; font-size: 16px; font-weight: 600;">
@@ -109,7 +125,10 @@ require __DIR__ . '/includes/header.php';
             </form>
         </div>
 
-        <!-- Thông tin liên hệ -->
+        <?php
+// [Dòng 112 - 160]: Cột phải: Hiển thị các thông tin liên hệ tĩnh của công ty bao gồm địa chỉ văn phòng, hotline hỗ trợ, email và thời gian làm việc.
+?>
+<!-- Thông tin liên hệ -->
         <div>
             <h2 style="margin-bottom: 25px; font-size: 22px;">Thông Tin Liên Hệ</h2>
 
@@ -158,7 +177,10 @@ require __DIR__ . '/includes/header.php';
                 </div>
             </div>
 
-            <!-- Mạng xã hội -->
+            <?php
+// [Dòng 161 - 171]: Phần hiển thị các nút liên kết mạng xã hội của công ty lữ hành (Facebook, LinkedIn, Instagram, Youtube).
+?>
+<!-- Mạng xã hội -->
             <div style="margin-top: 40px; padding-top: 25px; border-top: 1px solid var(--border);">
                 <h3 style="margin-bottom: 20px; font-size: 16px;">Theo Dõi Chúng Tôi</h3>
                 <div style="display: flex; gap: 15px;">
@@ -171,7 +193,10 @@ require __DIR__ . '/includes/header.php';
         </div>
     </div>
 
-    <!-- Bản đồ -->
+    <?php
+// [Dòng 174 - 182]: Tích hợp bản đồ vệ tinh Google Maps thể hiện vị trí văn phòng giao dịch của đơn vị lữ hành ở Cần Thơ.
+?>
+<!-- Bản đồ -->
     <div style="margin-top: 60px;">
         <h2 style="margin-bottom: 25px; font-size: 22px;">Vị Trí Của Chúng Tôi</h2>
         <div style="border-radius: var(--radius); overflow: hidden; height: 400px;">
@@ -181,4 +206,5 @@ require __DIR__ . '/includes/header.php';
     </div>
 </div>
 
-<?php require __DIR__ . '/includes/footer.php'; $conn->close(); ?>
+<?php // [Dòng 184 - 185]: Nhúng phần chân trang và kết thúc/đóng kết nối cơ sở dữ liệu.
+require __DIR__ . '/includes/footer.php'; $conn->close(); ?>

@@ -3,6 +3,7 @@
  * Xuất ảnh CAPTCHA (PNG nếu có GD, không thì SVG).
  * Luôn dùng output buffering để không lẫn byte cảnh báo PHP vào ảnh.
  */
+// [Dòng 6 - 20]: Định nghĩa hàm captcha_emit_image_response dọn sạch bộ đệm đầu ra (output buffer) để tránh lỗi byte thừa, tạo mã captcha mới và quyết định sinh ảnh dạng PNG hoặc SVG tùy theo môi trường PHP.
 function captcha_emit_image_response(): void
 {
     while (ob_get_level() > 0) {
@@ -19,9 +20,7 @@ function captcha_emit_image_response(): void
     }
 }
 
-/**
- * @param string $code chỉ chứa ký tự an toàn (A-Z, 2-9)
- */
+// [Dòng 25 - 72]: Định nghĩa hàm captcha_emit_png thực hiện dựng hình ảnh PNG bằng thư viện GD, vẽ các đường kẻ gây nhiễu, vẽ điểm ảnh và vẽ từng ký tự nghiêng ngả trước khi xuất phản hồi HTTP.
 function captcha_emit_png(string $code): void
 {
     $w = 200;
@@ -71,9 +70,7 @@ function captcha_emit_png(string $code): void
     imagedestroy($im);
 }
 
-/**
- * @param string $code
- */
+// [Dòng 77 - 114]: Định nghĩa hàm captcha_emit_svg để tạo ảnh vector SVG dạng chữ kèm các đường thẳng nhiễu ngẫu nhiên, áp dụng khi hệ thống thiếu thư viện xử lý ảnh GD.
 function captcha_emit_svg(string $code): void
 {
     $safe = preg_replace('/[^A-Z0-9]/', '', strtoupper($code));

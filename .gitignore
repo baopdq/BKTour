@@ -1,2 +1,3 @@
 logs/
 *.log
+includes/vnpay_secrets.php

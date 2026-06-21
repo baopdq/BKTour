@@ -1,13 +1,17 @@
 <?php
+// [Dòng 2 - 2]: Nạp cấu hình hệ thống
 require_once __DIR__ . '/../../includes/config.php';
 
+// [Dòng 4 - 6]: Kiểm tra xem người dùng có vai trò nhà xe hay không
 if (!is_nha_xe_portal_user()) {
     redirect_to_role_home();
 }
 
+// [Dòng 8 - 9]: Khởi tạo kết nối cơ sở dữ liệu và tự động chạy chức năng chốt lịch xe nếu quá hạn
 $conn = getConnection();
-lich_khai_hanh_apply_auto_chot($conn);
+departure_schedule_apply_auto_chot($conn);
 
+// [Dòng 11 - 20]: Lấy mã liên kết nhà xe và thông báo lỗi nếu tài khoản chưa được gán
 $nha_id = linked_nha_xe_id();
 if ($nha_id <= 0) {
     $pageTitle = 'Lịch chạy xe';
@@ -19,27 +23,30 @@ if ($nha_id <= 0) {
     exit;
 }
 
+// [Dòng 22 - 35]: Truy vấn danh sách các lịch trình chạy xe đã gán cho nhà xe này (bao gồm thông tin tour, biển số xe, khách đặt)
 $rows = $conn->query(
     "SELECT lk.id, lk.tour_id, lk.ngay_khai_hanh, lk.so_cho_con, lk.da_chot, lk.ngay_chot, lk.gio_xuat_phat,
         t.ten_tour,
         x.bien_so, nx.ten_nha_xe,
-        (SELECT COALESCE(SUM(b.so_nguoi_lon + b.so_tre_em), 0) FROM tblbooking b
+        (SELECT COALESCE(SUM(b.so_nguoi_lon + b.so_tre_em), 0) FROM tbl_booking b
             WHERE b.schedule_id = lk.id AND b.trang_thai_don <> 'cancelled') AS da_dat
-     FROM lich_khai_hanh lk
-     INNER JOIN tbtour t ON lk.tour_id = t.Tour_ID
-     INNER JOIN xe x ON lk.xe_id = x.id
-     INNER JOIN nha_xe nx ON x.nha_xe_id = nx.id
+     FROM tbl_departure_schedule lk
+     INNER JOIN tbl_tour t ON lk.tour_id = t.Tour_ID
+     INNER JOIN tbl_vehicle x ON lk.xe_id = x.id
+     INNER JOIN tbl_transport_provider nx ON x.nha_xe_id = nx.id
      WHERE nx.id = $nha_id
      ORDER BY lk.ngay_khai_hanh DESC, lk.id DESC
      LIMIT 200"
 )->fetch_all(MYSQLI_ASSOC);
 
+// [Dòng 37 - 40]: Cấu hình các tham số bố cục giao diện cho trang lịch chạy xe và nạp phần mở đầu layout
 $pageTitle = 'Lịch chạy xe';
 $portalKind = 'nha_xe';
 $portalNav = 'lich';
 require __DIR__ . '/../../includes/portal-layout-start.php';
 ?>
 
+            <?php // [Dòng 43 - 49]: Định nghĩa CSS nội bộ định dạng bảng dữ liệu lịch chạy xe ?>
             <style>
                 .admin-container { max-width: 1100px; margin: 0 auto; }
                 .card { background: var(--white); border: 1px solid var(--border); border-radius: var(--radius); padding: 24px; }
@@ -48,6 +55,7 @@ require __DIR__ . '/../../includes/portal-layout-start.php';
                 th { background: var(--bg); }
             </style>
 
+            <?php // [Dòng 51 - 58]: Hiển thị đường dẫn quay lại, tiêu đề và mô tả của trang lịch trình chạy xe ?>
             <div class="admin-container">
                 <div style="margin-bottom: 16px;">
                     <a href="<?= SITE_URL ?>/portal/nha-xe/index.php" style="color: var(--primary); font-size: 14px; text-decoration: none;">← Trang chủ nhà xe</a>
@@ -57,6 +65,7 @@ require __DIR__ . '/../../includes/portal-layout-start.php';
                     Chỉ hiển thị lịch đã gán xe thuộc đơn vị của bạn. Trạng thái chốt do hệ thống hoặc quản trị tour quyết định; bạn xem để chủ động điều phối xe.
                 </p>
 
+                <?php // [Dòng 60 - 101]: Thẻ chứa bảng danh sách chi tiết các chuyến chạy xe (ngày chạy, tên tour, biển số xe, số khách, chỗ trống, trạng thái chốt) ?>
                 <div class="card">
                     <?php if (count($rows) === 0): ?>
                         <p style="color: var(--text-muted); margin: 0;">Chưa có lịch nào gán xe cho đơn vị của bạn.</p>
@@ -100,4 +109,6 @@ require __DIR__ . '/../../includes/portal-layout-start.php';
                 </div>
             </div>
 
-<?php require __DIR__ . '/../../includes/portal-layout-end.php'; ?>
+<?php 
+// [Dòng 103 - 103]: Nạp phần kết thúc giao diện trang quản trị cổng thông tin
+require __DIR__ . '/../../includes/portal-layout-end.php';
